@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "1069412004891",
+    "project_id": "child-9babf",
+    "storage_bucket": "child-9babf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1069412004891:android:5efa8145fb681cfabe74be",
+        "android_client_info": {
+          "package_name": "com.example.flutter_application_1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDWuZ4LZ-s1AE_aGSV2TF0-G8kFp00960M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1069412004891:android:09c9ce1aeb24c8fdbe74be",
+        "android_client_info": {
+          "package_name": "com.mycompany.childhealthapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDWuZ4LZ-s1AE_aGSV2TF0-G8kFp00960M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

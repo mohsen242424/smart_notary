@@ -109,60 +109,59 @@ class ManaaStartScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(34),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.06),
-                              blurRadius: 28,
-                              offset: const Offset(0, 10),
-                            ),
-                          ],
-                        ),
-                        padding: const EdgeInsets.fromLTRB(20, 28, 20, 26),
-                        child: Column(
-                          children: [
-                            Container(
-                              width: 196,
-                              height: 196,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.white,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: brandBlue.withValues(alpha: 0.18),
-                                    blurRadius: 20,
-                                    offset: const Offset(0, 8),
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 8, bottom: 4),
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final w = constraints.maxWidth;
+                              final logoSide = (w * 0.44).clamp(132.0, 168.0);
+                              final wordmarkMaxW = (w - 8).clamp(200.0, 320.0);
+                              return Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Material(
+                                    type: MaterialType.transparency,
+                                    elevation: 14,
+                                    shadowColor: brandBlue.withValues(alpha: 0.32),
+                                    surfaceTintColor: Colors.transparent,
+                                    shape: const CircleBorder(),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(22),
+                                      child: SizedBox(
+                                        width: logoSide,
+                                        height: logoSide,
+                                        child: Image.asset(
+                                          'assets/images/logo.png',
+                                          fit: BoxFit.contain,
+                                          filterQuality: FilterQuality.high,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(height: w < 360 ? 22 : 28),
+                                  Semantics(
+                                    label: 'مناعة',
+                                    child: ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        maxWidth: wordmarkMaxW,
+                                      ),
+                                      child: Image.asset(
+                                        'assets/images/manaa_wordmark.png',
+                                        height: w < 360 ? 76 : 86,
+                                        fit: BoxFit.contain,
+                                        filterQuality: FilterQuality.high,
+                                      ),
+                                    ),
                                   ),
                                 ],
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(20),
-                                child: Image.asset(
-                                  'assets/images/logo.png',
-                                  fit: BoxFit.contain,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 22),
-                            Center(
-                              child: Semantics(
-                                label: 'مناعة',
-                                child: Image.asset(
-                                  'assets/images/manaa_wordmark.png',
-                                  height: 88,
-                                  fit: BoxFit.contain,
-                                  filterQuality: FilterQuality.high,
-                                ),
-                              ),
-                            ),
-                          ],
+                              );
+                            },
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 20),
-                    StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                      const SizedBox(height: 24),
+                      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                       stream: FirebaseFirestore.instance
                           .collection('test')
                           .snapshots(),

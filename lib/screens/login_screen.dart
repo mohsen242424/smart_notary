@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../auth/auth_service.dart';
 import '../widgets/app_ui.dart';
 import 'main_nav_shell.dart';
-import 'signup_screen.dart';
+import 'signup_account_type_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -174,7 +174,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextButton(
                       onPressed: () {
                         Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const SignupScreen()),
+                          MaterialPageRoute(
+                            builder: (_) => const SignupAccountTypeScreen(),
+                          ),
                         );
                       },
                       child: const Text('إنشاء حساب'),

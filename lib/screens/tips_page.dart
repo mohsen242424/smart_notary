@@ -1,18 +1,90 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../preferences/support_contact_prefs.dart';
 import '../theme/brand_colors.dart';
 import '../widgets/app_ui.dart';
 
-/// استبدل هذه القيم بروابط وأرقام الدعم الرسمية لتطبيق مناعة.
-const String kTipsHotlineDisplay = '0790000000';
-const String kTipsHotlineTel = 'tel:+962790000000';
-const String kTipsWhatsappUrl = 'https://wa.me/962790000000';
+/// روابط السوشال الافتراضية (يمكن لاحقاً جعلها قابلة للتعديل أيضاً).
 const String kTipsInstagramUrl = 'https://instagram.com/';
 const String kTipsFacebookUrl = 'https://facebook.com/';
 
-class TipsPage extends StatelessWidget {
+class TipsPage extends StatefulWidget {
   const TipsPage({super.key});
+
+  @override
+  State<TipsPage> createState() => _TipsPageState();
+}
+
+class _TipsPageState extends State<TipsPage> {
+  String _hotlineDisplay = SupportContactPrefs.defaultHotlineDisplay;
+
+  @override
+  void initState() {
+    super.initState();
+    SupportContactPrefs.getHotlineDisplay().then((h) {
+      if (!mounted) return;
+      setState(() {
+        _hotlineDisplay = SupportContactPrefs.displayFromStored(h);
+      });
+    });
+  }
+
+  Future<void> _editHotline() async {
+    final controller = TextEditingController(text: _hotlineDisplay);
+    final formKey = GlobalKey<FormState>();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('تعديل رقم الخط الساخن'),
+          content: Form(
+            key: formKey,
+            child: TextFormField(
+              controller: controller,
+              keyboardType: TextInputType.phone,
+              textInputAction: TextInputAction.done,
+              decoration: const InputDecoration(
+                hintText: 'مثال: 0791234567',
+              ),
+              validator: (v) {
+                final d = (v ?? '').replaceAll(RegExp(r'\D'), '');
+                if (d.length < 9) {
+                  return 'أدخل رقماً صحيحاً (لا يقل عن 9 أرقام)';
+                }
+                return null;
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (formKey.currentState!.validate()) {
+                  Navigator.pop(ctx, true);
+                }
+              },
+              child: const Text('حفظ'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved == true && mounted) {
+      final normalized =
+          SupportContactPrefs.normalizeForStorage(controller.text);
+      await SupportContactPrefs.setHotlineDisplay(normalized);
+      setState(() {
+        _hotlineDisplay =
+            SupportContactPrefs.displayFromStored(normalized);
+      });
+    }
+    controller.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,9 +107,7 @@ class TipsPage extends StatelessWidget {
             style: TextStyle(color: kSecondaryText, fontSize: 13, height: 1.4),
             textAlign: TextAlign.right,
           ),
-          const SizedBox(height: 20),
-          const _ContactStrip(),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           _SectionCard(
             icon: Icons.shield_outlined,
             title: 'أولاً: لماذا المطاعيم؟',
@@ -195,7 +265,10 @@ class TipsPage extends StatelessWidget {
                 'إطلاقاً. البرنامج الوطني للتطعيم في الأردن يوفر أفضل وأنقى أنواع المطاعيم العالمية في جميع المراكز الصحية الحكومية مجاناً لجميع الأطفال المقيمين على أرض المملكة بغض النظر عن جنسيتهم.',
           ),
           const SizedBox(height: 16),
-          const _ContactStrip(),
+          _ContactStrip(
+            hotlineDisplay: _hotlineDisplay,
+            onEditHotline: _editHotline,
+          ),
         ],
       ),
     );
@@ -203,10 +276,19 @@ class TipsPage extends StatelessWidget {
 }
 
 class _ContactStrip extends StatelessWidget {
-  const _ContactStrip();
+  const _ContactStrip({
+    required this.hotlineDisplay,
+    required this.onEditHotline,
+  });
+
+  final String hotlineDisplay;
+  final VoidCallback onEditHotline;
 
   @override
   Widget build(BuildContext context) {
+    final telUri = SupportContactPrefs.telUri(hotlineDisplay);
+    final waUri = SupportContactPrefs.whatsappUri(hotlineDisplay);
+
     return AppCardBox(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       child: Column(
@@ -216,16 +298,23 @@ class _ContactStrip extends StatelessWidget {
             children: [
               Icon(Icons.support_agent_outlined, color: kPrimaryBlue, size: 22),
               const SizedBox(width: 8),
-              Text(
-                'المساعدة والتواصل',
-                style: Theme.of(context).textTheme.titleMedium,
+              Expanded(
+                child: Text(
+                  'المساعدة والتواصل',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              IconButton(
+                tooltip: 'تعديل رقم الخط الساخن',
+                onPressed: onEditHotline,
+                icon: const Icon(Icons.edit_outlined, color: kPrimaryBlue, size: 22),
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
-            'عدّل الثوابت في أعلى الملف (kTipsHotline، واتساب، الروابط) بما يناسب مشروعك.',
-            style: TextStyle(color: kSecondaryText, fontSize: 12, height: 1.35),
+            'يسعدنا تواصلك معنا عبر الخط الساخن أو قنوات التواصل الاجتماعي.',
+            style: TextStyle(color: kSecondaryText, fontSize: 13, height: 1.4),
             textAlign: TextAlign.right,
           ),
           const SizedBox(height: 14),
@@ -237,12 +326,12 @@ class _ContactStrip extends StatelessWidget {
               _SocialChip(
                 icon: Icons.phone_in_talk_outlined,
                 label: 'الخط الساخن',
-                onTap: () => _open(context, Uri.parse(kTipsHotlineTel)),
+                onTap: () => _open(context, telUri),
               ),
               _SocialChip(
                 icon: Icons.chat_outlined,
                 label: 'واتساب',
-                onTap: () => _open(context, Uri.parse(kTipsWhatsappUrl)),
+                onTap: () => _open(context, waUri),
               ),
               _SocialChip(
                 icon: Icons.camera_alt_outlined,
@@ -259,10 +348,10 @@ class _ContactStrip extends StatelessWidget {
           const SizedBox(height: 10),
           Center(
             child: TextButton.icon(
-              onPressed: () => _open(context, Uri.parse(kTipsHotlineTel)),
+              onPressed: () => _open(context, telUri),
               icon: const Icon(Icons.call_outlined, size: 18, color: kPrimaryBlue),
               label: Text(
-                kTipsHotlineDisplay,
+                hotlineDisplay,
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   color: kPrimaryBlue,

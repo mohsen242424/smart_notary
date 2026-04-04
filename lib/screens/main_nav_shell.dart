@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/brand_colors.dart';
 import 'account_page.dart';
 import 'appointments_page.dart';
 import 'certificate_page.dart';
@@ -18,7 +19,7 @@ class MainNavShell extends StatefulWidget {
 class _MainNavShellState extends State<MainNavShell> {
   late int _currentIndex;
 
-  final List<Widget> _pages = const [
+  static const _pages = <Widget>[
     HomePage(),
     AppointmentsPage(),
     CertificatePage(),
@@ -38,34 +39,51 @@ class _MainNavShellState extends State<MainNavShell> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         body: IndexedStack(index: _currentIndex, children: _pages),
-        bottomNavigationBar: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: (index) => setState(() => _currentIndex = index),
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined),
-              label: 'الرئيسية',
+        bottomNavigationBar: Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(
+              top: BorderSide(color: Color(0xFFECEFF4), width: 1),
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.calendar_month_outlined),
-              label: 'المواعيد',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.verified_outlined),
-              label: 'الشهادة',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.tips_and_updates_outlined),
-              label: 'نصائح',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline),
-              label: 'الحساب',
-            ),
-          ],
+          ),
+          child: NavigationBar(
+            selectedIndex: _currentIndex,
+            onDestinationSelected: (i) => setState(() => _currentIndex = i),
+            backgroundColor: Colors.white,
+            elevation: 0,
+            surfaceTintColor: Colors.transparent,
+            indicatorColor: kPrimaryBlue.withValues(alpha: 0.15),
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home_rounded, color: kPrimaryBlue),
+                label: 'الرئيسية',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.calendar_month_outlined),
+                selectedIcon: Icon(Icons.calendar_month_rounded, color: kPrimaryBlue),
+                label: 'المواعيد',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.verified_outlined),
+                selectedIcon: Icon(Icons.verified_rounded, color: kPrimaryBlue),
+                label: 'الشهادة',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.tips_and_updates_outlined),
+                selectedIcon: Icon(Icons.tips_and_updates_rounded, color: kPrimaryBlue),
+                label: 'نصائح',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.person_outline),
+                selectedIcon: Icon(Icons.person_rounded, color: kPrimaryBlue),
+                label: 'الحساب',
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
-

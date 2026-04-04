@@ -67,48 +67,57 @@ class AppSettingsTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.onTap,
+    this.showArrow = false,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
+  final bool showArrow;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(20),
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: const Color(0xFFE4E9F0)),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         child: Row(
           children: [
-            const Icon(Icons.chevron_left_rounded, color: Color(0xFFB5BCC5)),
-            const SizedBox(width: 8),
+            if (showArrow && onTap != null) ...[
+              const Icon(Icons.chevron_left_rounded, color: Color(0xFFB5BCC5), size: 20),
+              const SizedBox(width: 6),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: kPrimaryText,
+                    ),
+                  ),
                   const SizedBox(height: 3),
-                  Text(subtitle, style: const TextStyle(color: Color(0xFF8A919B))),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(color: kSecondaryText, fontSize: 13),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Container(
-              width: 44,
-              height: 44,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
-                color: const Color(0xFFEAF2FB),
-                borderRadius: BorderRadius.circular(22),
+                color: kPrimaryBlue.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(20),
               ),
-              child: Icon(icon, color: kPrimaryBlue),
+              child: Icon(icon, color: kPrimaryBlue, size: 20),
             ),
           ],
         ),

@@ -1,25 +1,101 @@
-import 'dart:convert';
-import 'dart:math';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:crypto/crypto.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthService {
-  AuthService({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+  AuthService({
+    FirebaseFirestore? firestore,
+    FirebaseAuth? firebaseAuth,
+  })  : _firestore = firestore ?? FirebaseFirestore.instance,
+        _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
 
   static const String _collectionName = 'main-user';
   static const String _prefsKeyNationalId = 'auth.national_id';
+  static const String _manaaDomain = '@manaa.jo';
 
   final FirebaseFirestore _firestore;
+  final FirebaseAuth _firebaseAuth;
+
+  /// يحوّل الرقم الوطني إلى بريد اعتباري لـ Firebase Auth: `{id}@manaa.jo`.
+  static String manaaEmailFromNationalId(String raw) {
+    final id = _normalizeNationalId(raw);
+    return '$id$_manaaDomain'.toLowerCase();
+  }
+
+  static String _normalizeNationalId(String input) {
+    final trimmed = input.trim();
+    return trimmed.replaceAll(RegExp(r'\s+'), '');
+  }
+
+  static String? nationalIdFromManaaEmail(String? email) {
+    if (email == null || email.isEmpty) return null;
+    final trimmed = email.trim();
+    final lower = trimmed.toLowerCase();
+    if (!lower.endsWith(_manaaDomain)) return null;
+    return trimmed.substring(0, trimmed.length - _manaaDomain.length);
+  }
 
   Future<String?> getSignedInNationalId() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_prefsKeyNationalId);
+    final cached = prefs.getString(_prefsKeyNationalId);
+    if (cached != null && cached.isNotEmpty) return cached;
+    return nationalIdFromManaaEmail(_firebaseAuth.currentUser?.email);
+  }
+
+  Future<void> _cacheNationalId(String nationalId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefsKeyNationalId, nationalId);
+  }
+
+  /// يجلب مستند `main-user`: أولاً بـ [authUid]، ثم احتياطاً بـ [legacyNationalId].
+  Future<Map<String, dynamic>?> fetchMainUserProfile({
+    required String authUid,
+    required String legacyNationalId,
+  }) async {
+    final uidSnap = await _firestore.collection(_collectionName).doc(authUid).get();
+    if (uidSnap.exists && uidSnap.data() != null) {
+      return uidSnap.data();
+    }
+    final legSnap =
+        await _firestore.collection(_collectionName).doc(legacyNationalId).get();
+    if (legSnap.exists && legSnap.data() != null) {
+      return legSnap.data();
+    }
+    return null;
+  }
+
+  void _throwAuthFromFirebase(FirebaseAuthException e) {
+    final code = e.code;
+    if (code == 'user-not-found' ||
+        code == 'wrong-password' ||
+        code == 'invalid-credential') {
+      throw const AuthException(
+        'البريد المعتمد على الرقم الوطني أو كلمة المرور غير صحيحة',
+      );
+    }
+    if (code == 'invalid-email') {
+      throw const AuthException('الرقم الوطني غير صالح بعد التحويل إلى بريد');
+    }
+    if (code == 'user-disabled') {
+      throw const AuthException('تم تعطيل هذا الحساب');
+    }
+    if (code == 'network-request-failed') {
+      throw const AuthException('تحقق من الاتصال بالإنترنت');
+    }
+    if (code == 'too-many-requests') {
+      throw const AuthException('محاولات كثيرة، حاول لاحقاً');
+    }
+    if (code == 'email-already-in-use') {
+      throw const AuthException('هذا الرقم الوطني (البريد) مسجل مسبقاً');
+    }
+    if (code == 'weak-password') {
+      throw const AuthException('كلمة المرور ضعيفة');
+    }
+    throw AuthException('تعذر تسجيل الدخول، حاول مرة أخرى (${e.code})');
   }
 
   Future<void> signOut() async {
+    await _firebaseAuth.signOut();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_prefsKeyNationalId);
   }
@@ -39,33 +115,43 @@ class AuthService {
       throw const AuthException('كلمة المرور يجب أن تكون 6 أحرف أو أكثر');
     }
 
-    final userRef = _firestore.collection(_collectionName).doc(normalizedId);
-    final existing = await userRef.get();
-    if (existing.exists) {
+    final manaaEmail = manaaEmailFromNationalId(normalizedId);
+    final legacyRef = _firestore.collection(_collectionName).doc(normalizedId);
+    final legacyExists = await legacyRef.get();
+    if (legacyExists.exists) {
       throw const AuthException('هذا الرقم الوطني مسجل مسبقاً');
     }
 
-    final salt = _generateSalt();
-    final passwordHash = _hashPassword(password, salt);
+    try {
+      final cred = await _firebaseAuth.createUserWithEmailAndPassword(
+        email: manaaEmail,
+        password: password,
+      );
+      final uid = cred.user?.uid;
+      if (uid == null || uid.isEmpty) {
+        throw const AuthException('تعذر إنشاء الحساب');
+      }
 
-    await userRef.set({
-      'uid': normalizedId,
-      'national_id': normalizedId,
-      'display_name': (displayName ?? '').trim(),
-      'name': (displayName ?? '').trim(),
-      'phone_number': (phoneNumber ?? '').trim(),
-      'email': (email ?? '').trim(),
-      'user_rol': 'user',
-      'photo_url': '',
-      'related_children': <String>[],
-      'created_time': FieldValue.serverTimestamp(),
-      // extra fields for auth
-      'password_salt': salt,
-      'password_hash': passwordHash,
-    });
+      await _firestore.collection(_collectionName).doc(uid).set({
+        'uid': uid,
+        'national_id': normalizedId,
+        'display_name': (displayName ?? '').trim(),
+        'name': (displayName ?? '').trim(),
+        'phone_number': (phoneNumber ?? '').trim(),
+        'email': (email ?? '').trim().isNotEmpty ? email!.trim() : manaaEmail,
+        'user_rol': 'user',
+        'photo_url': '',
+        'related_children': <String>[],
+        'created_time': FieldValue.serverTimestamp(),
+      });
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefsKeyNationalId, normalizedId);
+      await _cacheNationalId(normalizedId);
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'email-already-in-use') {
+        throw const AuthException('هذا الرقم الوطني مسجل مسبقاً');
+      }
+      _throwAuthFromFirebase(e);
+    }
   }
 
   Future<void> signIn({
@@ -77,38 +163,44 @@ class AuthService {
       throw const AuthException('الرجاء إدخال الرقم الوطني');
     }
 
-    final userRef = _firestore.collection(_collectionName).doc(normalizedId);
-    final snap = await userRef.get();
-    if (!snap.exists) {
-      throw const AuthException('الرقم الوطني غير مسجل');
-    }
+    try {
+      final cred = await _firebaseAuth.signInWithEmailAndPassword(
+        email: manaaEmailFromNationalId(normalizedId),
+        password: password,
+      );
+      final uid = cred.user?.uid;
+      if (uid == null || uid.isEmpty) {
+        await _firebaseAuth.signOut();
+        throw const AuthException('تعذر إكمال تسجيل الدخول');
+      }
 
-    final data = snap.data();
-    if (data == null) {
-      throw const AuthException('بيانات المستخدم غير متوفرة');
-    }
+      final data = await fetchMainUserProfile(
+        authUid: uid,
+        legacyNationalId: normalizedId,
+      );
+      if (data == null) {
+        await _firebaseAuth.signOut();
+        throw const AuthException(
+          'لا يوجد ملف مستخدم مرتبط بهذا الحساب في قاعدة البيانات',
+        );
+      }
 
-    final salt = (data['password_salt'] as String?) ?? '';
-    final expectedHash = (data['password_hash'] as String?) ?? '';
-    if (salt.isEmpty || expectedHash.isEmpty) {
-      throw const AuthException('حساب غير مهيأ لتسجيل الدخول بكلمة مرور');
+      final nid = (data['national_id'] as String?)?.trim();
+      await _cacheNationalId((nid != null && nid.isNotEmpty) ? nid : normalizedId);
+    } on FirebaseAuthException catch (e) {
+      _throwAuthFromFirebase(e);
     }
-
-    final actualHash = _hashPassword(password, salt);
-    if (!_constantTimeEquals(actualHash, expectedHash)) {
-      throw const AuthException('كلمة المرور غير صحيحة');
-    }
-
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefsKeyNationalId, normalizedId);
   }
 
   Future<Map<String, dynamic>?> getCurrentUserProfile() async {
-    final id = await getSignedInNationalId();
-    if (id == null || id.isEmpty) return null;
+    final user = _firebaseAuth.currentUser;
+    if (user == null) return null;
 
-    final snap = await _firestore.collection(_collectionName).doc(id).get();
-    return snap.data();
+    final legacyId =
+        await getSignedInNationalId() ?? nationalIdFromManaaEmail(user.email);
+    if (legacyId == null || legacyId.isEmpty) return null;
+
+    return fetchMainUserProfile(authUid: user.uid, legacyNationalId: legacyId);
   }
 
   Future<void> changePassword({
@@ -118,59 +210,31 @@ class AuthService {
     if (newPassword.length < 6) {
       throw const AuthException('كلمة المرور الجديدة يجب أن تكون 6 أحرف أو أكثر');
     }
-    final nationalId = await getSignedInNationalId();
-    if (nationalId == null || nationalId.isEmpty) {
+    final user = _firebaseAuth.currentUser;
+    if (user == null || user.email == null || user.email!.isEmpty) {
       throw const AuthException('لا يوجد مستخدم مسجل حالياً');
     }
 
-    final userRef = _firestore.collection(_collectionName).doc(nationalId);
-    final snap = await userRef.get();
-    if (!snap.exists || snap.data() == null) {
-      throw const AuthException('تعذر تحميل بيانات الحساب');
+    try {
+      final cred = EmailAuthProvider.credential(
+        email: user.email!,
+        password: currentPassword,
+      );
+      await user.reauthenticateWithCredential(cred);
+      await user.updatePassword(newPassword);
+    } on FirebaseAuthException catch (e) {
+      final code = e.code;
+      if (code == 'wrong-password' || code == 'invalid-credential') {
+        throw const AuthException('كلمة المرور الحالية غير صحيحة');
+      }
+      if (code == 'requires-recent-login') {
+        throw const AuthException('انتهت صلاحية الجلسة، سجّل الدخول مجدداً ثم أعد المحاولة');
+      }
+      if (code == 'network-request-failed') {
+        throw const AuthException('تحقق من الاتصال بالإنترنت');
+      }
+      throw AuthException('تعذر تغيير كلمة المرور، حاول مرة أخرى (${e.code})');
     }
-    final data = snap.data()!;
-    final oldSalt = (data['password_salt'] as String?) ?? '';
-    final oldHash = (data['password_hash'] as String?) ?? '';
-    if (oldSalt.isEmpty || oldHash.isEmpty) {
-      throw const AuthException('الحساب غير مهيأ لتغيير كلمة المرور');
-    }
-
-    final actualHash = _hashPassword(currentPassword, oldSalt);
-    if (!_constantTimeEquals(actualHash, oldHash)) {
-      throw const AuthException('كلمة المرور الحالية غير صحيحة');
-    }
-
-    final newSalt = _generateSalt();
-    final newHash = _hashPassword(newPassword, newSalt);
-    await userRef.update({
-      'password_salt': newSalt,
-      'password_hash': newHash,
-    });
-  }
-
-  static String _normalizeNationalId(String input) {
-    final trimmed = input.trim();
-    return trimmed.replaceAll(RegExp(r'\s+'), '');
-  }
-
-  static String _generateSalt() {
-    final rand = Random.secure();
-    final bytes = List<int>.generate(16, (_) => rand.nextInt(256));
-    return base64UrlEncode(bytes);
-  }
-
-  static String _hashPassword(String password, String salt) {
-    final bytes = utf8.encode('$salt::$password');
-    return sha256.convert(bytes).toString();
-  }
-
-  static bool _constantTimeEquals(String a, String b) {
-    if (a.length != b.length) return false;
-    var diff = 0;
-    for (var i = 0; i < a.length; i++) {
-      diff |= a.codeUnitAt(i) ^ b.codeUnitAt(i);
-    }
-    return diff == 0;
   }
 }
 
@@ -181,4 +245,3 @@ class AuthException implements Exception {
   @override
   String toString() => message;
 }
-

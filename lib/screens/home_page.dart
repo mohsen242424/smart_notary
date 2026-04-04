@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -6,23 +7,92 @@ import '../theme/brand_colors.dart';
 import 'child_detail_page.dart';
 import 'main_nav_shell.dart';
 
-class HomePage extends StatelessWidget {
+class _HomePreparedData {
+  const _HomePreparedData({
+    required this.userName,
+    required this.childRefs,
+    required this.heroChildRef,
+  });
+
+  final String userName;
+  final List<DocumentReference<Map<String, dynamic>>> childRefs;
+  final DocumentReference<Map<String, dynamic>> heroChildRef;
+}
+
+Future<_HomePreparedData?> _prepareHomeData() async {
+  final currentUser = FirebaseAuth.instance.currentUser;
+  if (currentUser == null) return null;
+
+  final uid = currentUser.uid;
+
+  // Profile for display name only
+  final profile = await AuthService().getCurrentUserProfile();
+  final displayName = (profile?['display_name'] as String?)?.trim();
+  final name        = (profile?['name']         as String?)?.trim();
+  final userName    = (displayName?.isNotEmpty == true)
+      ? displayName!
+      : (name?.isNotEmpty == true ? name! : 'المستخدم');
+
+  // Fetch children linked to this parent
+  final childrenSnap = await FirebaseFirestore.instance
+      .collection('child')
+      .where('parent_uid', isEqualTo: uid)
+      .get();
+
+  final childRefs = childrenSnap.docs
+      .map((doc) => doc.reference)
+      .toList();
+
+  // Hero child for the reminder card: first child or a placeholder
+  final heroChildRef = childRefs.isNotEmpty
+      ? childRefs.first
+      : FirebaseFirestore.instance.collection('child').doc(uid);
+
+  return _HomePreparedData(
+    userName:     userName,
+    childRefs:    childRefs,
+    heroChildRef: heroChildRef,
+  );
+}
+
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<Map<String, dynamic>?>(
-      future: AuthService().getCurrentUserProfile(),
-      builder: (context, snapshot) {
-        final profile = snapshot.data ?? {};
-        final displayName = (profile['display_name'] as String?)?.trim();
-        final userName = (displayName != null && displayName.isNotEmpty)
-            ? displayName
-            : 'المستخدم';
-        final nationalId = (profile['national_id'] as String?)?.trim() ?? 'unknown';
+  State<HomePage> createState() => _HomePageState();
+}
 
-        final childRef = _resolveChildRef(profile, nationalId);
-        final childName = 'طفل ${profile['name'] ?? userName}';
+class _HomePageState extends State<HomePage> {
+  late final Future<_HomePreparedData?> _homeFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _homeFuture = _prepareHomeData();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<_HomePreparedData?>(
+      future: _homeFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return Scaffold(
+            backgroundColor: kPrimaryBackground,
+            body: const SafeArea(
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          );
+        }
+        final data = snapshot.data;
+        if (data == null) {
+          return Scaffold(
+            backgroundColor: kPrimaryBackground,
+            body: const SafeArea(
+              child: Center(child: Text('تعذر تحميل الملف الشخصي')),
+            ),
+          );
+        }
 
         return Scaffold(
           backgroundColor: kPrimaryBackground,
@@ -31,9 +101,9 @@ class HomePage extends StatelessWidget {
               padding: EdgeInsets.zero,
               children: [
                 _TopHeroSection(
-                  userName: userName,
-                  childRef: childRef,
-                  fallbackChildName: childName,
+                  userName: data.userName,
+                  childRef: data.heroChildRef,
+                  fallbackChildName: data.userName,
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -42,12 +112,7 @@ class HomePage extends StatelessWidget {
                     children: [
                       const _SectionTitle('أطفال العائلة'),
                       const SizedBox(height: 8),
-                      _ChildrenCardsSection(
-                        parentProfile: profile,
-                        fallbackSingleChildRef: childRef,
-                        fallbackChildName: childName,
-                        fallbackNationalId: nationalId,
-                      ),
+                      _ChildrenCardsSection(childRefs: data.childRefs),
                     ],
                   ),
                 ),
@@ -57,24 +122,6 @@ class HomePage extends StatelessWidget {
         );
       },
     );
-  }
-
-  DocumentReference<Map<String, dynamic>> _resolveChildRef(
-    Map<String, dynamic> profile,
-    String nationalId,
-  ) {
-    final related = profile['related_children'];
-    if (related is List && related.isNotEmpty) {
-      final first = related.first;
-      if (first is DocumentReference<Map<String, dynamic>>) return first;
-      if (first is DocumentReference) {
-        return FirebaseFirestore.instance.doc(first.path);
-      }
-      if (first is String && first.isNotEmpty) {
-        return FirebaseFirestore.instance.collection('child').doc(first);
-      }
-    }
-    return FirebaseFirestore.instance.collection('child').doc(nationalId);
   }
 }
 
@@ -138,10 +185,7 @@ class _TopHeroSection extends StatelessWidget {
                   children: [
                     const Text(
                       'مرحباً',
-                      style: TextStyle(
-                        color: Color(0xDFFFFFFF),
-                        fontSize: 20,
-                      ),
+                      style: TextStyle(color: Color(0xDFFFFFFF), fontSize: 20),
                     ),
                     Text(
                       userName,
@@ -260,7 +304,8 @@ class _ReminderCard extends StatelessWidget {
         DateTime? bestDate;
         for (final d in docs) {
           final data = d.data();
-          final status = (data['appointment_status'] as String?)?.toLowerCase() ?? '';
+          final status =
+              (data['appointment_status'] as String?)?.toLowerCase() ?? '';
           if (status == 'cancelled' || status == 'completed') continue;
           final ts = data['planned_date'] as Timestamp?;
           final date = ts?.toDate();
@@ -407,54 +452,52 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _ChildrenCardsSection extends StatelessWidget {
-  const _ChildrenCardsSection({
-    required this.parentProfile,
-    required this.fallbackSingleChildRef,
-    required this.fallbackChildName,
-    required this.fallbackNationalId,
-  });
+  const _ChildrenCardsSection({required this.childRefs});
 
-  final Map<String, dynamic> parentProfile;
-  final DocumentReference<Map<String, dynamic>> fallbackSingleChildRef;
-  final String fallbackChildName;
-  final String fallbackNationalId;
+  final List<DocumentReference<Map<String, dynamic>>> childRefs;
 
   @override
   Widget build(BuildContext context) {
-    final refs = _extractChildRefs(parentProfile);
-    if (refs.isEmpty) refs.add(fallbackSingleChildRef);
+    if (childRefs.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: const [
+            BoxShadow(color: Color(0x0C000000), blurRadius: 12, offset: Offset(0, 4)),
+          ],
+        ),
+        child: Column(
+          children: [
+            Icon(
+              Icons.child_care_outlined,
+              color: kSecondaryText.withValues(alpha: 0.4),
+              size: 48,
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'لا يوجد أطفال مرتبطون بهذا الحساب',
+              style: TextStyle(color: kSecondaryText, fontSize: 14),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      );
+    }
 
     return Column(
       children: [
-        for (var i = 0; i < refs.length; i++) ...[
+        for (var i = 0; i < childRefs.length; i++) ...[
           _ChildInfoCard(
-            childRef: refs[i],
-            fallbackChildName: fallbackChildName,
-            fallbackNationalId: fallbackNationalId,
+            childRef: childRefs[i],
+            fallbackChildName: 'طفل',
+            fallbackNationalId: 'غير متوفر',
           ),
-          if (i != refs.length - 1) const SizedBox(height: 12),
+          if (i != childRefs.length - 1) const SizedBox(height: 12),
         ],
       ],
     );
-  }
-
-  List<DocumentReference<Map<String, dynamic>>> _extractChildRefs(
-    Map<String, dynamic> profile,
-  ) {
-    final result = <DocumentReference<Map<String, dynamic>>>[];
-    final related = profile['related_children'];
-    if (related is! List) return result;
-
-    for (final item in related) {
-      if (item is DocumentReference<Map<String, dynamic>>) {
-        result.add(item);
-      } else if (item is DocumentReference) {
-        result.add(FirebaseFirestore.instance.doc(item.path));
-      } else if (item is String && item.isNotEmpty) {
-        result.add(FirebaseFirestore.instance.collection('child').doc(item));
-      }
-    }
-    return result;
   }
 }
 
@@ -475,28 +518,29 @@ class _ChildInfoCard extends StatelessWidget {
       stream: childRef.snapshots(),
       builder: (context, childSnapshot) {
         final childData = childSnapshot.data?.data() ?? <String, dynamic>{};
-        final childName = _readText(
-          childData,
-          const ['child_name', 'name', 'display_name'],
-          fallbackChildName,
-        );
-        final nationalId = _readText(
-          childData,
-          const ['national_id', 'id_number'],
-          fallbackNationalId,
-        );
+        final childName = _readText(childData, const [
+          'child_name',
+          'name',
+          'display_name',
+        ], fallbackChildName);
+        final nationalId = _readText(childData, const [
+          'child_national_id',
+          'national_id',
+          'id_number',
+        ], fallbackNationalId);
         final birthDate = _readDate(childData);
         final ageLabel = _ageLabel(birthDate);
 
         return FutureBuilder<_NextAppointmentData>(
           future: _fetchNextAppointment(childRef),
           builder: (context, apptSnapshot) {
-            final next = apptSnapshot.data ?? const _NextAppointmentData.empty();
+            final next =
+                apptSnapshot.data ?? const _NextAppointmentData.empty();
             final cardStatusColor = next.isOverdue
                 ? kError
                 : next.hasAppointment
-                    ? kPrimaryBlue
-                    : kSecondaryText;
+                ? kPrimaryBlue
+                : kSecondaryText;
 
             return LayoutBuilder(
               builder: (context, constraints) {
@@ -518,7 +562,6 @@ class _ChildInfoCard extends StatelessWidget {
                     );
                   },
                   child: Container(
-                    padding: EdgeInsets.all(isSmall ? 12 : 14),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(radius),
@@ -530,112 +573,177 @@ class _ChildInfoCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.chevron_left_rounded,
-                              color: Color(0xFF8C98A8),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Status accent strip (leading/start side — right in Arabic RTL)
+                          Container(
+                            width: 5,
+                            decoration: BoxDecoration(
+                              color: cardStatusColor,
+                              borderRadius: BorderRadiusDirectional.only(
+                                topStart: Radius.circular(radius),
+                                bottomStart: Radius.circular(radius),
+                              ),
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
+                          ),
+                          Expanded(
+                            child: Padding(
+                              padding: EdgeInsets.all(isSmall ? 12 : 14),
                               child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  Text(
-                                    childName,
-                                    style: TextStyle(
-                                      color: kPrimaryText,
-                                      fontSize: isSmall ? 24 : 28,
-                                      fontWeight: FontWeight.w800,
-                                    ),
+                                  Row(
+                                    children: [
+                                      // Status badge (trailing/left side)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: cardStatusColor.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                        child: Text(
+                                          next.isOverdue
+                                              ? 'متأخر'
+                                              : next.hasAppointment
+                                              ? 'قادم'
+                                              : 'لا يوجد',
+                                          style: TextStyle(
+                                            color: cardStatusColor,
+                                            fontSize: isSmall ? 11 : 12,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      const Spacer(),
+                                      // Name & age (right-aligned in Arabic)
+                                      Flexible(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.end,
+                                          children: [
+                                            Text(
+                                              childName,
+                                              style: TextStyle(
+                                                color: kPrimaryText,
+                                                fontSize: isSmall ? 18 : 22,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                              textAlign: TextAlign.end,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              ageLabel,
+                                              style: TextStyle(
+                                                color: kSecondaryText,
+                                                fontSize: isSmall ? 12 : 13,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      SizedBox(width: isSmall ? 10 : 12),
+                                      // Gradient avatar with child's initial
+                                      Container(
+                                        width: isSmall ? 50 : 58,
+                                        height: isSmall ? 50 : 58,
+                                        decoration: const BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              Color(0xFF2E86DE),
+                                              Color(0xFF35C38F),
+                                            ],
+                                          ),
+                                        ),
+                                        child: Center(
+                                          child: Text(
+                                            childName.isNotEmpty ? childName[0] : '؟',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: isSmall ? 20 : 24,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    ageLabel,
-                                    style: TextStyle(
-                                      color: kSecondaryText,
-                                      fontSize: isSmall ? 13 : 15,
+                                  const SizedBox(height: 12),
+                                  // Appointment info box
+                                  Container(
+                                    width: double.infinity,
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: isSmall ? 10 : 12,
+                                      vertical: isSmall ? 9 : 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: next.isOverdue
+                                          ? kError.withValues(alpha: 0.07)
+                                          : const Color(0xFFEAF2FB),
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Text(
+                                          next.dateLabel,
+                                          style: TextStyle(
+                                            color: cardStatusColor,
+                                            fontSize: isSmall ? 12 : 13,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.end,
+                                            children: [
+                                              Text(
+                                                next.hasAppointment
+                                                    ? 'التطعيم القادم'
+                                                    : 'لا يوجد موعد قادم',
+                                                style: TextStyle(
+                                                  color: kSecondaryText,
+                                                  fontSize: isSmall ? 11 : 12,
+                                                ),
+                                              ),
+                                              if (next.hasAppointment) ...[
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  next.vaccineName,
+                                                  style: TextStyle(
+                                                    color: kPrimaryText,
+                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: isSmall ? 13 : 15,
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  textAlign: TextAlign.end,
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Icon(
+                                          Icons.vaccines_outlined,
+                                          color: cardStatusColor,
+                                          size: 20,
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 10),
-                            Container(
-                              width: isSmall ? 50 : 58,
-                              height: isSmall ? 50 : 58,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: cardStatusColor.withValues(alpha: 0.14),
-                              ),
-                              child: Icon(
-                                Icons.child_care_rounded,
-                                color: cardStatusColor,
-                                size: isSmall ? 28 : 32,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Container(
-                          width: double.infinity,
-                          padding: EdgeInsets.symmetric(
-                            horizontal: isSmall ? 10 : 12,
-                            vertical: isSmall ? 9 : 10,
                           ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEAF2FB),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Row(
-                            children: [
-                              Text(
-                                next.dateLabel,
-                                style: TextStyle(
-                                  color: const Color(0xFF2C78C2),
-                                  fontSize: isSmall ? 12 : 13,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      next.hasAppointment
-                                          ? 'التطعيم القادم'
-                                          : 'لا يوجد موعد قادم',
-                                      style: TextStyle(
-                                        color: kSecondaryText,
-                                        fontSize: isSmall ? 12 : 13,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      next.vaccineName,
-                                      style: TextStyle(
-                                        color: kPrimaryText,
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: isSmall ? 14 : 16,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              const Icon(
-                                Icons.vaccines_outlined,
-                                color: Color(0xFF2C78C2),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 );
@@ -661,7 +769,8 @@ class _ChildInfoCard extends StatelessWidget {
 
     for (final doc in query.docs) {
       final data = doc.data();
-      final status = (data['appointment_status'] as String?)?.toLowerCase() ?? '';
+      final status =
+          (data['appointment_status'] as String?)?.toLowerCase() ?? '';
       if (status == 'cancelled' || status == 'completed') continue;
       final planned = data['planned_date'] as Timestamp?;
       final date = planned?.toDate();
@@ -684,7 +793,9 @@ class _ChildInfoCard extends StatelessWidget {
       final fromDb = (vaccineData?['vaccine_name'] as String?)?.trim();
       if (fromDb != null && fromDb.isNotEmpty) vaccineName = fromDb;
     } else if (vaccineField is DocumentReference) {
-      final vaccineDoc = await FirebaseFirestore.instance.doc(vaccineField.path).get();
+      final vaccineDoc = await FirebaseFirestore.instance
+          .doc(vaccineField.path)
+          .get();
       final vaccineData = vaccineDoc.data();
       final fromDb = (vaccineData?['vaccine_name'] as String?)?.trim();
       if (fromDb != null && fromDb.isNotEmpty) vaccineName = fromDb;
@@ -771,8 +882,12 @@ class _ChildInfoCard extends StatelessWidget {
       if (years == 1) return 'سنة واحدة';
       return '$years ${_arabicYearWord(years)}';
     }
-    final yearText = years == 1 ? 'سنة واحدة' : '$years ${_arabicYearWord(years)}';
-    final monthText = months == 1 ? 'شهر واحد' : '$months ${_arabicMonthWord(months)}';
+    final yearText = years == 1
+        ? 'سنة واحدة'
+        : '$years ${_arabicYearWord(years)}';
+    final monthText = months == 1
+        ? 'شهر واحد'
+        : '$months ${_arabicMonthWord(months)}';
     return '$yearText و $monthText';
   }
 
@@ -800,10 +915,10 @@ class _NextAppointmentData {
   });
 
   const _NextAppointmentData.empty()
-      : hasAppointment = false,
-        isOverdue = false,
-        dateLabel = 'لا يوجد',
-        vaccineName = '—';
+    : hasAppointment = false,
+      isOverdue = false,
+      dateLabel = 'لا يوجد',
+      vaccineName = '—';
 
   final bool hasAppointment;
   final bool isOverdue;
@@ -817,4 +932,3 @@ String _arabicDayWord(int n) {
   if (n >= 3 && n <= 10) return 'أيام';
   return 'يوماً';
 }
-

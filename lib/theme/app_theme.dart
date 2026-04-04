@@ -115,6 +115,27 @@ ThemeData buildManaaTheme() {
       unselectedLabelStyle: TextStyle(fontWeight: FontWeight.w500),
       backgroundColor: Colors.white,
     ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: Colors.white,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: kPrimaryBlue.withValues(alpha: 0.15),
+      labelTextStyle: WidgetStateProperty.resolveWith((states) {
+        final selected = states.contains(WidgetState.selected);
+        return TextStyle(
+          color: selected ? kPrimaryBlue : const Color(0xFF7F8791),
+          fontSize: 12,
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+        );
+      }),
+      iconTheme: WidgetStateProperty.resolveWith((states) {
+        final selected = states.contains(WidgetState.selected);
+        return IconThemeData(
+          color: selected ? kPrimaryBlue : const Color(0xFF7F8791),
+          size: 24,
+        );
+      }),
+    ),
     listTileTheme: const ListTileThemeData(
       tileColor: Colors.white,
       iconColor: kPrimaryBlue,

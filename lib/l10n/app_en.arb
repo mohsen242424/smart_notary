@@ -1,0 +1,356 @@
+{
+  "@@locale": "en",
+  "account": "Account",
+  "accountPersonalTitle": "Personal account",
+  "accountSectionPersonalInfo": "Personal information",
+  "accountSectionSecurity": "Security",
+  "fieldName": "Name",
+  "fieldNationalId": "National ID",
+  "fieldGender": "Gender",
+  "fieldBloodType": "Blood type",
+  "fieldPhone": "Phone number",
+  "fieldLinkedChildrenCount": "Linked children",
+  "childrenCountLabel": "{count} children",
+  "@childrenCountLabel": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "changePasswordTitle": "Change password",
+  "changePasswordSubtitle": "Update your account password",
+  "changePasswordCurrent": "Current password",
+  "changePasswordNew": "New password",
+  "changePasswordConfirm": "Confirm new password",
+  "validateEnterCurrentPassword": "Enter your current password",
+  "validateEnterNewPassword": "Enter a new password",
+  "validatePasswordMin6": "Minimum 6 characters",
+  "validateConfirmPassword": "Confirm the password again",
+  "validatePasswordsMismatch": "Passwords do not match",
+  "errorChangePasswordGeneric": "Could not change password",
+  "saving": "Saving...",
+  "savePassword": "Save password",
+  "editPhoneTitle": "Edit phone number",
+  "phoneHintExample": "e.g. 0791234567",
+  "validatePhoneDigits": "Enter a valid number (at least 9 digits)",
+  "errorSavePhone": "Could not save phone number",
+  "save": "Save",
+  "notAvailable": "Not available",
+  "userDefaultName": "User",
+  "letterDefaultAvatar": "M",
+  "settings": "Settings",
+  "language": "Language",
+  "logout": "Logout",
+  "termsAndConditions": "Terms and Conditions",
+  "privacyPolicy": "Privacy Policy",
+  "aboutApp": "About App",
+  "helpCenter": "Help Center",
+  "contactUs": "Contact Us",
+  "languageArabic": "Arabic",
+  "languageEnglish": "English",
+  "appTitle": "Manaa",
+  "navHome": "Home",
+  "navAppointments": "Appointments",
+  "navCertificate": "Certificate",
+  "navTips": "Tips",
+  "navAccount": "Account",
+
+  "authInvalidNationalIdOrPassword": "National ID or password is incorrect.",
+  "authInvalidNationalIdEmail": "National ID is not valid for the email format used.",
+  "authUserDisabled": "This account has been disabled.",
+  "authNetworkFailed": "Check your internet connection.",
+  "authTooManyRequests": "Too many attempts. Try again later.",
+  "authNationalIdEmailInUse": "This national ID is already registered.",
+  "authWeakPassword": "Password is too weak.",
+  "authSignInUnknown": "Could not sign in. Try again ({code}).",
+  "@authSignInUnknown": {
+    "placeholders": {"code": {"type": "String"}}
+  },
+  "authNationalIdRequired": "Please enter your national ID.",
+  "authPasswordTooShort": "Password must be at least 6 characters.",
+  "authNationalIdAlreadyRegistered": "This national ID is already registered.",
+  "authSignUpFailed": "Could not create account.",
+  "authSignInCompleteFailed": "Could not complete sign-in.",
+  "authNoUserProfileInDatabase": "No user profile linked to this account in the database.",
+  "authNoSignedInUser": "No signed-in user.",
+  "authPhoneRequired": "Enter phone number.",
+  "authPhoneTooShort": "Phone number is too short.",
+  "authUserDocumentNotFound": "Could not find user profile.",
+  "authSavePhoneFailed": "Could not save number ({code}).",
+  "@authSavePhoneFailed": {
+    "placeholders": {"code": {"type": "String"}}
+  },
+  "authNewPasswordTooShort": "New password must be at least 6 characters.",
+  "authWrongCurrentPassword": "Current password is incorrect.",
+  "authRequiresRecentLogin": "Session expired. Sign in again and retry.",
+  "authChangePasswordUnknown": "Could not change password. Try again ({code}).",
+  "@authChangePasswordUnknown": {
+    "placeholders": {"code": {"type": "String"}}
+  },
+
+  "loginTitle": "Sign in",
+  "loginNationalIdLabel": "National ID",
+  "loginPasswordLabel": "Password",
+  "validateEnterNationalId": "Enter national ID",
+  "validateNationalIdShort": "Invalid national ID",
+  "validateEnterPassword": "Enter password",
+  "loginSubmitting": "Signing in...",
+  "loginButton": "Sign in",
+  "loginNoAccount": "Don't have an account?",
+  "loginCreateAccount": "Create account",
+  "unexpectedError": "Something went wrong. Try again.",
+
+  "signupTitle": "Create account",
+  "signupDisplayNameOptional": "Name (optional)",
+  "signupConfirmPassword": "Confirm password",
+  "validateReenterPassword": "Re-enter password",
+  "signupSubmitting": "Creating account...",
+  "signupButton": "Create account",
+  "signupHaveAccount": "Have an account? Sign in",
+
+  "startNavHelp": "Help",
+  "startNavEntry": "Entry",
+  "startNavCenters": "Health centers",
+  "startDbConnecting": "Connecting to database...",
+  "startDbError": "Could not connect to database",
+  "startDbNoData": "No data yet",
+  "startDbConnected": "Connected — records: {count}",
+  "@startDbConnected": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "startSignupTypo": "Create account",
+
+  "certificateTitle": "Certificate",
+  "pleaseSignIn": "Please sign in",
+  "noChildrenLinked": "No children linked to this account",
+  "childFallbackName": "Child",
+  "viewVaccineCertificates": "View vaccination certificates",
+
+  "homeLoadProfileError": "Could not load profile",
+  "homeFamilyChildren": "Family children",
+  "homeWelcome": "Welcome",
+  "homeQuickHealthTips": "Health tips",
+  "homeQuickVaccineCert": "Vaccination certificate",
+  "homeQuickBookAppointment": "Book appointment",
+  "homeNoUpcomingVaccine": "No upcoming vaccination appointment",
+  "homeReminderDaysLeft": "{days} left until vaccination appointment for {name}",
+  "@homeReminderDaysLeft": {
+    "placeholders": {
+      "days": {"type": "String"},
+      "name": {"type": "String"}
+    }
+  },
+  "homeReminderToday": "Vaccination appointment for {name} is today",
+  "@homeReminderToday": {
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "homeReminderOverdue": "Vaccination appointment for {name} is late by {late}",
+  "@homeReminderOverdue": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "late": {"type": "String"}
+    }
+  },
+  "homeOneDay": "one day",
+  "homeStatusOverdue": "Overdue",
+  "homeStatusUpcoming": "Upcoming",
+  "homeStatusNone": "None",
+  "homeNextVaccine": "Next vaccination",
+  "homeNoUpcomingApptShort": "No upcoming appointment",
+  "homeScreenDemoCardTitle": "Demo card",
+  "homeScreenDemoCardSubtitle": "Temporary home screen after sign-in. Real content will be added later.",
+  "homeScreenMockAlertTitle": "Mock alert",
+  "homeScreenMockAlertSubtitle": "No appointments today.",
+  "vaccineDefaultName": "Vaccine",
+  "ageUnknown": "Age unknown",
+  "ageOneMonth": "One month",
+  "ageOneYear": "One year",
+  "dateNone": "None",
+  "cancel": "Cancel",
+  "close": "Close",
+  "retry": "Retry",
+  "bookAppointment": "Book appointment",
+  "childLabel": "Child",
+
+  "calendarMonth": "Month",
+  "calendarTwoWeeks": "Two weeks",
+  "calendarWeek": "Week",
+  "appointmentsTitle": "Appointments",
+  "appointmentsFirestoreLimitHint": "Showing appointments for the first 10 linked children (Firestore limit).",
+  "appointmentsDayHeader": "Appointments {y}/{m}/{d}",
+  "@appointmentsDayHeader": {
+    "placeholders": {
+      "y": {"type": "int"},
+      "m": {"type": "int"},
+      "d": {"type": "int"}
+    }
+  },
+  "appointmentsNoneThisDay": "No appointments on this day",
+  "appointmentDateUnknown": "Not set",
+  "appointmentStatusRaw": "{date} — Status: {status}",
+  "@appointmentStatusRaw": {
+    "placeholders": {
+      "date": {"type": "String"},
+      "status": {"type": "String"}
+    }
+  },
+  "appointmentChildPrefix": "Child: {name}",
+  "@appointmentChildPrefix": {
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "vaccinesListEmpty": "No vaccines in list",
+  "fieldChild": "Child",
+  "fieldVaccine": "Vaccine",
+  "searchVaccineHint": "Search vaccine name",
+  "fieldDate": "Date",
+  "selectedVaccineLabel": "Vaccine: {name}",
+  "@selectedVaccineLabel": {
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "confirmBooking": "Confirm booking",
+  "bookVaccineAppointmentTitle": "Book vaccination appointment",
+  "selectChildAndVaccineError": "Please select child and vaccine.",
+  "saveAppointmentError": "Could not save appointment. Try again.",
+
+  "childDetailTabVaccines": "Vaccinations",
+  "childDetailTabCertificates": "Certificates",
+  "childDetailTabAppointments": "Appointments",
+  "birthDateMissing": "Birth date not available",
+  "birthDateRequiredHint": "Add birth date to calculate the vaccination schedule",
+  "errorLoadingSchedule": "Error loading vaccination schedule",
+  "noVaccinesRegistered": "No vaccines registered",
+  "groupOverdue": "Overdue",
+  "groupUpcoming": "Upcoming",
+  "groupCompleted": "Completed",
+  "statCompleted": "Completed",
+  "statOverdue": "Overdue",
+  "statUpcoming": "Upcoming",
+  "vaccineStatusTaken": "Taken",
+  "vaccineStatusOverdue": "Overdue",
+  "vaccineStatusUpcoming": "Upcoming",
+  "monthTarget": "Month {n}",
+  "@monthTarget": {
+    "placeholders": {"n": {"type": "int"}}
+  },
+  "reportDelay": "Report delay",
+  "postponeAppointment": "Postpone appointment",
+  "vaccineScheduleDatePrefix": "Vaccine due: ",
+  "vaccineCountdownPrefix": "Remaining: ",
+  "vaccineCountdownOverduePrefix": "Overdue by ",
+  "vaccineCountdownCompleted": "Completed",
+  "vaccineCountdownDueToday": "Due today",
+  "vaccineUnitYearOne": "1 year",
+  "vaccineUnitYears": "{count} years",
+  "@vaccineUnitYears": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "vaccineUnitMonthOne": "1 month",
+  "vaccineUnitMonths": "{count} months",
+  "@vaccineUnitMonths": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "vaccineUnitDayOne": "1 day",
+  "vaccineUnitDays": "{count} days",
+  "@vaccineUnitDays": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "vaccineBookDifferentAppointment": "Book a different appointment",
+  "vaccineDateGivenPrefix": "Date given: ",
+  "noAppointmentsYet": "No appointments yet",
+  "apptStatusCompleted": "Completed",
+  "apptStatusCancelled": "Cancelled",
+  "apptStatusOverdue": "Overdue",
+  "apptStatusPostponed": "Postponed",
+  "apptStatusUpcoming": "Upcoming",
+  "apptStatusScheduled": "Scheduled",
+  "apptStatusMissed": "Missed",
+  "appointmentsSelectChild": "Select child",
+  "appointmentsSeedMissingBirth": "Add the child's birth date in their profile to generate the vaccination schedule.",
+  "appointmentsSeeding": "Preparing your schedule…",
+  "appointmentsHealthCenter": "Health center",
+  "appointmentsViewLocation": "View location",
+  "appointmentsPreparationTitle": "Before you go",
+  "appointmentsPreparationBody": "Bring the child's medical ID and vaccination booklet. If the child has a fever, contact the center first.",
+  "appointmentsAddToCalendar": "Add to calendar",
+  "appointmentsChangeCenter": "Change center",
+  "appointmentsDueToday": "Due today",
+  "appointmentsDueInDays": "Due in {days} days",
+  "@appointmentsDueInDays": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "appointmentsOverdueDaysAgo": "Overdue by {days} days",
+  "@appointmentsOverdueDaysAgo": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "appointmentsCalendarAdded": "Added to calendar",
+  "appointmentsCalendarError": "Could not add to calendar",
+  "appointmentsVaccineAlreadyBooked": "This vaccine already has an appointment for this child.",
+  "appointmentsDigitalPass": "Digital pass",
+  "apptDateLabel": "Appointment date",
+  "genderMale": "Male",
+  "genderFemale": "Female",
+  "ageUnderOneMonth": "Under one month",
+  "commonCompleted": "Completed",
+
+  "certGraduationTitle": "Vaccination certificate",
+  "certAwaitingCompletion": "Waiting for vaccinations to complete",
+  "certNoQrYet": "No QR code yet",
+  "certQrHint": "The code will appear after vaccinations are complete",
+  "certDoseDate": "Dose date: {date}",
+  "@certDoseDate": {
+    "placeholders": {"date": {"type": "String"}}
+  },
+
+  "accountTypeTitle": "Choose account type",
+  "accountTypeSubtitle": "Choose the type that fits you before creating an account",
+  "accountTypeFooterNote": "You can later extend the app to more account types.",
+  "accountTypeParentTitle": "Mother & child",
+  "accountTypeParentDesc": "Track the national vaccination record, monitor growth stages, and get alerts for upcoming doses for your children.",
+  "accountTypeSchoolsTitle": "Schools",
+  "accountTypeSchoolsDesc": "Manage school health certificates, document student check-ups, and verify grade 1 & 10 vaccination completion.",
+  "accountTypeUniTitle": "Universities",
+  "accountTypeUniDesc": "Obtain communicable-disease clearance for registration and follow student health files at university clinics.",
+  "comingSoon": "Coming soon",
+  "optionComingSoonSnackbar": "This option will be available soon",
+  "continueLabel": "Continue",
+
+  "couldNotOpenLink": "Could not open link",
+  "faqTitle": "Common questions",
+  "helpSupportTitle": "Help & contact",
+  "helpSupportIntro": "We are happy to help via hotline or social channels.",
+  "labelHotline": "Hotline",
+  "labelWhatsapp": "WhatsApp",
+  "labelInstagram": "Instagram",
+  "labelFacebook": "Facebook",
+
+  "healthCentersTitle": "Health centers",
+  "healthLocationServicesOff": "Location services are disabled. You can still pan the map manually.",
+  "healthLocationDenied": "Location permission was not granted. The map shows Amman; enable location in app settings to see your position.",
+  "healthGuideTitle": "Child vaccination guide at health centers",
+  "healthGuideIntro": "This information is for the Maternal & Child Health section in health centers, which handles vaccinations.",
+
+  "helpPageTitle": "Help",
+  "helpWelcomeTitle": "Welcome to Manaa",
+  "helpWelcomeBody": "Here you will find quick answers about using the app. You can update this text later without changing the page structure.",
+  "helpLoginCardTitle": "Sign in & create account",
+  "helpLoginCardBody": "Use your national ID and password on the sign-in screen. If you do not have an account, choose “Create account” and follow the steps.",
+  "helpChildrenCardTitle": "Children & appointments",
+  "helpChildrenCardBody": "After signing in you can follow your children, book vaccination appointments, and view certificates from the bottom tabs.",
+  "helpMapCardTitle": "Health centers",
+  "helpMapCardBody": "From the Health centers tab in the start bar you can view an Amman map and useful vaccination information.",
+  "helpSupportCardTitle": "Need support?",
+  "helpSupportCardBody": "For technical or medical data issues, contact the responsible authority or the relevant health center.",
+
+  "tipsPageTitle": "Tips",
+  "tipsHeroTitle": "Parents’ guide to child vaccination in Jordan",
+  "tipsHeroSubtitle": "General reliable information; always consult clinical staff if unsure."
+}

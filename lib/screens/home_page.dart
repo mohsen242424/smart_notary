@@ -1,8 +1,17 @@
+import 'dart:async';
+import 'dart:math' show min;
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_service.dart';
+import '../models/appointment.dart';
+import '../providers/selected_child_provider.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/bilingual_fields.dart';
+import '../l10n/format_helpers.dart';
 import '../theme/brand_colors.dart';
 import 'child_detail_page.dart';
 import 'main_nav_shell.dart';
@@ -19,7 +28,7 @@ class _HomePreparedData {
   final DocumentReference<Map<String, dynamic>> heroChildRef;
 }
 
-Future<_HomePreparedData?> _prepareHomeData() async {
+Future<_HomePreparedData?> _prepareHomeData(Locale locale) async {
   final currentUser = FirebaseAuth.instance.currentUser;
   if (currentUser == null) return null;
 
@@ -27,11 +36,7 @@ Future<_HomePreparedData?> _prepareHomeData() async {
 
   // Profile for display name only
   final profile = await AuthService().getCurrentUserProfile();
-  final displayName = (profile?['display_name'] as String?)?.trim();
-  final name        = (profile?['name']         as String?)?.trim();
-  final userName    = (displayName?.isNotEmpty == true)
-      ? displayName!
-      : (name?.isNotEmpty == true ? name! : 'المستخدم');
+  final userName = localizedUserDisplayName(locale, profile ?? {}, '');
 
   // Fetch children linked to this parent
   final childrenSnap = await FirebaseFirestore.instance
@@ -63,18 +68,12 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  late final Future<_HomePreparedData?> _homeFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    _homeFuture = _prepareHomeData();
-  }
-
   @override
   Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context);
     return FutureBuilder<_HomePreparedData?>(
-      future: _homeFuture,
+      key: ValueKey<String>(locale.languageCode),
+      future: _prepareHomeData(locale),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return Scaffold(
@@ -88,11 +87,17 @@ class _HomePageState extends State<HomePage> {
         if (data == null) {
           return Scaffold(
             backgroundColor: kPrimaryBackground,
-            body: const SafeArea(
-              child: Center(child: Text('تعذر تحميل الملف الشخصي')),
+            body: SafeArea(
+              child: Center(
+                child: Text(AppLocalizations.of(context)!.homeLoadProfileError),
+              ),
             ),
           );
         }
+
+        final l10n = AppLocalizations.of(context)!;
+        final displayName =
+            data.userName.isNotEmpty ? data.userName : l10n.userDefaultName;
 
         return Scaffold(
           backgroundColor: kPrimaryBackground,
@@ -101,16 +106,16 @@ class _HomePageState extends State<HomePage> {
               padding: EdgeInsets.zero,
               children: [
                 _TopHeroSection(
-                  userName: data.userName,
+                  userName: displayName,
                   childRef: data.heroChildRef,
-                  fallbackChildName: data.userName,
+                  childRefs: data.childRefs,
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const _SectionTitle('أطفال العائلة'),
+                      _SectionTitle(l10n.homeFamilyChildren),
                       const SizedBox(height: 8),
                       _ChildrenCardsSection(childRefs: data.childRefs),
                     ],
@@ -129,21 +134,22 @@ class _TopHeroSection extends StatelessWidget {
   const _TopHeroSection({
     required this.userName,
     required this.childRef,
-    required this.fallbackChildName,
+    required this.childRefs,
   });
 
   final String userName;
   final DocumentReference<Map<String, dynamic>> childRef;
-  final String fallbackChildName;
+  final List<DocumentReference<Map<String, dynamic>>> childRefs;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final width = MediaQuery.sizeOf(context).width;
     final isSmall = width < 380;
     final isLarge = width >= 500;
 
     final heroNameSize = isSmall ? 34.0 : (isLarge ? 50.0 : 44.0);
-    final quickCardHeight = isSmall ? 145.0 : (isLarge ? 185.0 : 165.0);
+    final quickCardHeight = isSmall ? 108.0 : (isLarge ? 128.0 : 118.0);
     final quickCardIconSize = isSmall ? 30.0 : (isLarge ? 42.0 : 38.0);
     final quickCardFontSize = isSmall ? 14.5 : (isLarge ? 19.0 : 17.0);
     final cardsGap = isSmall ? 8.0 : 12.0;
@@ -183,9 +189,9 @@ class _TopHeroSection extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Text(
-                      'مرحباً',
-                      style: TextStyle(color: Color(0xDFFFFFFF), fontSize: 20),
+                    Text(
+                      l10n.homeWelcome,
+                      style: const TextStyle(color: Color(0xDFFFFFFF), fontSize: 20),
                     ),
                     Text(
                       userName,
@@ -202,16 +208,13 @@ class _TopHeroSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          _ReminderCard(
-            childRef: childRef,
-            fallbackChildName: fallbackChildName,
-          ),
+          _ReminderCard(childRefs: childRefs),
           const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
                 child: _QuickActionCard(
-                  titleAr: 'نصائح صحية',
+                  title: l10n.homeQuickHealthTips,
                   icon: Icons.lightbulb_outline_rounded,
                   iconColor: const Color(0xFFF39C12),
                   cardColor: const Color(0xFFF4EEE6),
@@ -231,7 +234,7 @@ class _TopHeroSection extends StatelessWidget {
               SizedBox(width: cardsGap),
               Expanded(
                 child: _QuickActionCard(
-                  titleAr: 'شهادة التطعيم',
+                  title: l10n.homeQuickVaccineCert,
                   icon: Icons.workspace_premium_outlined,
                   iconColor: const Color(0xFF43B581),
                   cardColor: const Color(0xFFEAF4F1),
@@ -243,8 +246,8 @@ class _TopHeroSection extends StatelessWidget {
                       MaterialPageRoute(
                         builder: (_) => ChildDetailPage(
                           childRef: childRef,
-                          fallbackChildName: fallbackChildName,
-                          fallbackNationalId: 'غير متوفر',
+                          fallbackChildName: l10n.childFallbackName,
+                          fallbackNationalId: l10n.notAvailable,
                         ),
                       ),
                     );
@@ -254,7 +257,7 @@ class _TopHeroSection extends StatelessWidget {
               SizedBox(width: cardsGap),
               Expanded(
                 child: _QuickActionCard(
-                  titleAr: 'حجز موعد',
+                  title: l10n.homeQuickBookAppointment,
                   icon: Icons.calendar_month_outlined,
                   iconColor: const Color(0xFF2D7DD2),
                   cardColor: const Color(0xFFEAF0FA),
@@ -279,96 +282,236 @@ class _TopHeroSection extends StatelessWidget {
   }
 }
 
-class _ReminderCard extends StatelessWidget {
-  const _ReminderCard({
-    required this.childRef,
-    required this.fallbackChildName,
-  });
+const int _kAppointmentWhereInChunk = 10;
 
-  final DocumentReference<Map<String, dynamic>> childRef;
-  final String fallbackChildName;
+/// Local calendar day (ignores time-of-day for “today vs future” decisions).
+DateTime _localDateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+String? _appointmentChildFieldToId(dynamic raw) {
+  if (raw is DocumentReference) return raw.id;
+  if (raw is String && raw.isNotEmpty) {
+    if (raw.contains('/')) return raw.split('/').last;
+    return raw;
+  }
+  return null;
+}
+
+bool _isSkippedAppointmentStatus(String status) {
+  switch (status) {
+    case 'cancelled':
+    case 'completed':
+    case 'canceled':
+    case 'missed':
+    case 'overdue':
+      return true;
+    default:
+      return false;
+  }
+}
+
+/// Nearest **upcoming** visit: planned local date is **today or later** only.
+/// Past (late) slots are ignored so the card moves to the next real future dose;
+/// anything already >10 calendar days late is treated like the rest of the past
+/// (never shown here).
+({DateTime? bestDate, String? childDocId}) _pickNearestUpcomingHomeAppointment(
+  Iterable<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+  DateTime now,
+) {
+  final todayStart = _localDateOnly(now);
+  DateTime? bestDate;
+  String? childDocId;
+  for (final d in docs) {
+    final data = d.data();
+    final status =
+        (data[AppointmentFields.appointmentStatus] as String?)?.toLowerCase() ?? '';
+    if (_isSkippedAppointmentStatus(status)) continue;
+    final ts = data[AppointmentFields.plannedDate] as Timestamp?;
+    final date = ts?.toDate();
+    if (date == null) continue;
+    final plannedDay = _localDateOnly(date);
+    if (plannedDay.isBefore(todayStart)) continue;
+    if (bestDate == null || date.isBefore(bestDate)) {
+      bestDate = date;
+      childDocId = _appointmentChildFieldToId(data[AppointmentFields.childId]);
+    }
+  }
+  return (bestDate: bestDate, childDocId: childDocId);
+}
+
+DocumentReference<Map<String, dynamic>> _childRefForAppointmentChildId(
+  List<DocumentReference<Map<String, dynamic>>> childRefs,
+  String childDocId,
+) {
+  for (final c in childRefs) {
+    if (c.id == childDocId) return c;
+  }
+  return FirebaseFirestore.instance.collection('child').doc(childDocId);
+}
+
+class _ReminderBubble extends StatelessWidget {
+  const _ReminderBubble({required this.message});
+
+  final String message;
 
   @override
   Widget build(BuildContext context) {
-    final stream = FirebaseFirestore.instance
-        .collection('appointments')
-        .where('child_id', isEqualTo: childRef)
-        .snapshots();
-
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: stream,
-      builder: (context, snapshot) {
-        final docs = snapshot.data?.docs ?? [];
-        final now = DateTime.now();
-
-        DateTime? bestDate;
-        for (final d in docs) {
-          final data = d.data();
-          final status =
-              (data['appointment_status'] as String?)?.toLowerCase() ?? '';
-          if (status == 'cancelled' || status == 'completed') continue;
-          final ts = data['planned_date'] as Timestamp?;
-          final date = ts?.toDate();
-          if (date == null) continue;
-          if (bestDate == null || date.isBefore(bestDate)) {
-            bestDate = date;
-          }
-        }
-
-        var message = 'لا يوجد موعد تطعيم قادم';
-        if (bestDate != null) {
-          final rawDays = bestDate.difference(now).inHours / 24;
-          final days = rawDays.ceil();
-          final name = fallbackChildName;
-          if (days > 0) {
-            final dayWord = _arabicDayWord(days);
-            final daysText = days == 1 ? 'يوم واحد' : '$days $dayWord';
-            message = 'تبقى $daysText على موعد تطعيم $name';
-          } else if (days == 0) {
-            message = 'موعد تطعيم $name اليوم';
-          } else {
-            final lateDays = days.abs();
-            final dayWord = _arabicDayWord(lateDays);
-            final lateText = lateDays == 1 ? 'يوم واحد' : '$lateDays $dayWord';
-            message = 'موعد تطعيم $name متأخر $lateText';
-          }
-        }
-
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(22),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+              textAlign: TextAlign.start,
+            ),
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  message,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  textAlign: TextAlign.right,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                width: 44,
-                height: 44,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xFFFF9E2C),
-                ),
-                child: const Icon(
-                  Icons.notifications_none_rounded,
-                  color: Colors.white,
-                  size: 24,
-                ),
-              ),
-            ],
+          const SizedBox(width: 10),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: Color(0xFFFF9E2C),
+            ),
+            child: const Icon(
+              Icons.notifications_none_rounded,
+              color: Colors.white,
+              size: 24,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReminderLoadingBubble extends StatelessWidget {
+  const _ReminderLoadingBubble();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: const Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+            height: 22,
+            width: 22,
+            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReminderCard extends StatefulWidget {
+  const _ReminderCard({required this.childRefs});
+
+  final List<DocumentReference<Map<String, dynamic>>> childRefs;
+
+  @override
+  State<_ReminderCard> createState() => _ReminderCardState();
+}
+
+class _ReminderCardState extends State<_ReminderCard> {
+  final List<QuerySnapshot<Map<String, dynamic>>?> _snapshots = [];
+  final List<StreamSubscription<QuerySnapshot<Map<String, dynamic>>>> _subscriptions = [];
+
+  @override
+  void initState() {
+    super.initState();
+    final refs = widget.childRefs;
+    if (refs.isEmpty) return;
+
+    final chunkCount = (refs.length + _kAppointmentWhereInChunk - 1) ~/ _kAppointmentWhereInChunk;
+    for (var c = 0; c < chunkCount; c++) {
+      _snapshots.add(null);
+    }
+
+    for (var c = 0; c < chunkCount; c++) {
+      final start = c * _kAppointmentWhereInChunk;
+      final chunk = refs.sublist(start, min(start + _kAppointmentWhereInChunk, refs.length));
+      final whereIn = chunk.map(appointmentChildRefForFlutterFlow).toList();
+      final index = c;
+      _subscriptions.add(
+        FirebaseFirestore.instance
+            .collection('appointments')
+            .where(AppointmentFields.childId, whereIn: whereIn)
+            .snapshots()
+            .listen((snap) {
+          if (!mounted) return;
+          setState(() => _snapshots[index] = snap);
+        }),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final s in _subscriptions) {
+      s.cancel();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context);
+
+    if (widget.childRefs.isEmpty) {
+      return _ReminderBubble(
+        message: homeReminderMessage(context, bestDate: null, childName: ''),
+      );
+    }
+
+    if (_snapshots.isEmpty || _snapshots.any((s) => s == null)) {
+      return const _ReminderLoadingBubble();
+    }
+
+    final merged = <QueryDocumentSnapshot<Map<String, dynamic>>>[];
+    for (final s in _snapshots) {
+      merged.addAll(s!.docs);
+    }
+
+    final picked = _pickNearestUpcomingHomeAppointment(merged, DateTime.now());
+    if (picked.bestDate == null || picked.childDocId == null) {
+      return _ReminderBubble(
+        message: homeReminderMessage(context, bestDate: null, childName: ''),
+      );
+    }
+
+    final childRef = _childRefForAppointmentChildId(widget.childRefs, picked.childDocId!);
+
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      key: ValueKey<String>(picked.childDocId!),
+      stream: childRef.snapshots(),
+      builder: (context, childSnap) {
+        final childData = childSnap.data?.data() ?? {};
+        final fullName = localizedChildName(locale, childData, l10n.childFallbackName);
+        final shortName = localizedChildFirstName(locale, childData, fullName);
+        return _ReminderBubble(
+          message: homeReminderMessage(
+            context,
+            bestDate: picked.bestDate,
+            childName: shortName,
           ),
         );
       },
@@ -378,7 +521,7 @@ class _ReminderCard extends StatelessWidget {
 
 class _QuickActionCard extends StatelessWidget {
   const _QuickActionCard({
-    required this.titleAr,
+    required this.title,
     required this.icon,
     required this.iconColor,
     required this.cardColor,
@@ -388,7 +531,7 @@ class _QuickActionCard extends StatelessWidget {
     required this.onTap,
   });
 
-  final String titleAr;
+  final String title;
   final IconData icon;
   final Color iconColor;
   final Color cardColor;
@@ -400,28 +543,31 @@ class _QuickActionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(26),
+      borderRadius: BorderRadius.circular(20),
       onTap: onTap,
       child: Container(
         height: cardHeight,
-        padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         decoration: BoxDecoration(
           color: cardColor,
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Icon(icon, color: iconColor, size: iconSize),
-            const Spacer(),
+            const SizedBox(height: 7),
             Text(
-              titleAr,
+              title,
               textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: kPrimaryText,
                 fontSize: titleSize,
                 fontWeight: FontWeight.w800,
-                height: 1.25,
+                height: 1.2,
               ),
             ),
           ],
@@ -458,6 +604,7 @@ class _ChildrenCardsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     if (childRefs.isEmpty) {
       return Container(
         padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
@@ -476,9 +623,9 @@ class _ChildrenCardsSection extends StatelessWidget {
               size: 48,
             ),
             const SizedBox(height: 12),
-            const Text(
-              'لا يوجد أطفال مرتبطون بهذا الحساب',
-              style: TextStyle(color: kSecondaryText, fontSize: 14),
+            Text(
+              l10n.noChildrenLinked,
+              style: const TextStyle(color: kSecondaryText, fontSize: 14),
               textAlign: TextAlign.center,
             ),
           ],
@@ -491,8 +638,8 @@ class _ChildrenCardsSection extends StatelessWidget {
         for (var i = 0; i < childRefs.length; i++) ...[
           _ChildInfoCard(
             childRef: childRefs[i],
-            fallbackChildName: 'طفل',
-            fallbackNationalId: 'غير متوفر',
+            fallbackChildName: l10n.childFallbackName,
+            fallbackNationalId: l10n.notAvailable,
           ),
           if (i != childRefs.length - 1) const SizedBox(height: 12),
         ],
@@ -501,7 +648,7 @@ class _ChildrenCardsSection extends StatelessWidget {
   }
 }
 
-class _ChildInfoCard extends StatelessWidget {
+class _ChildInfoCard extends ConsumerWidget {
   const _ChildInfoCard({
     required this.childRef,
     required this.fallbackChildName,
@@ -513,26 +660,32 @@ class _ChildInfoCard extends StatelessWidget {
   final String fallbackNationalId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: childRef.snapshots(),
       builder: (context, childSnapshot) {
         final childData = childSnapshot.data?.data() ?? <String, dynamic>{};
-        final childName = _readText(childData, const [
-          'child_name',
-          'name',
-          'display_name',
-        ], fallbackChildName);
+        final locale = Localizations.localeOf(context);
+        final fullChildName = localizedChildName(locale, childData, fallbackChildName);
+        final childDisplayName =
+            localizedChildFirstName(locale, childData, fullChildName);
         final nationalId = _readText(childData, const [
           'child_national_id',
           'national_id',
           'id_number',
         ], fallbackNationalId);
+        final gender = (childData['child_gender'] as String?)?.trim() ?? '';
         final birthDate = _readDate(childData);
-        final ageLabel = _ageLabel(birthDate);
+        final ageLabel = formatChildAge(context, birthDate);
 
         return FutureBuilder<_NextAppointmentData>(
-          future: _fetchNextAppointment(childRef),
+          future: _fetchNextAppointment(
+            childRef,
+            l10n.vaccineDefaultName,
+            Localizations.localeOf(context),
+            (d) => formatMediumDate(context, d),
+          ),
           builder: (context, apptSnapshot) {
             final next =
                 apptSnapshot.data ?? const _NextAppointmentData.empty();
@@ -551,11 +704,12 @@ class _ChildInfoCard extends StatelessWidget {
                 return InkWell(
                   borderRadius: BorderRadius.circular(radius),
                   onTap: () {
+                    ref.read(selectedChildProvider.notifier).select(childRef);
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => ChildDetailPage(
                           childRef: childRef,
-                          fallbackChildName: childName,
+                          fallbackChildName: fullChildName,
                           fallbackNationalId: nationalId,
                         ),
                       ),
@@ -594,6 +748,7 @@ class _ChildInfoCard extends StatelessWidget {
                               child: Column(
                                 children: [
                                   Row(
+                                    crossAxisAlignment: CrossAxisAlignment.center,
                                     children: [
                                       // Status badge (trailing/left side)
                                       Container(
@@ -607,52 +762,60 @@ class _ChildInfoCard extends StatelessWidget {
                                         ),
                                         child: Text(
                                           next.isOverdue
-                                              ? 'متأخر'
+                                              ? l10n.homeStatusOverdue
                                               : next.hasAppointment
-                                              ? 'قادم'
-                                              : 'لا يوجد',
+                                              ? l10n.homeStatusUpcoming
+                                              : l10n.homeStatusNone,
                                           style: TextStyle(
                                             color: cardStatusColor,
                                             fontSize: isSmall ? 11 : 12,
                                             fontWeight: FontWeight.w700,
+                                            height: 1.2,
                                           ),
                                         ),
                                       ),
                                       const Spacer(),
-                                      // Name & age (right-aligned in Arabic)
+                                      // Name & age (end-aligned; column only as tall as text so it centers with avatar)
                                       Flexible(
                                         child: Column(
+                                          mainAxisSize: MainAxisSize.min,
                                           crossAxisAlignment: CrossAxisAlignment.end,
                                           children: [
                                             Text(
-                                              childName,
+                                              childDisplayName,
+                                              maxLines: 1,
                                               style: TextStyle(
                                                 color: kPrimaryText,
                                                 fontSize: isSmall ? 18 : 22,
                                                 fontWeight: FontWeight.w800,
+                                                height: 1.15,
                                               ),
                                               textAlign: TextAlign.end,
                                               overflow: TextOverflow.ellipsis,
                                             ),
-                                            const SizedBox(height: 2),
+                                            const SizedBox(height: 4),
                                             Text(
                                               ageLabel,
+                                              maxLines: 2,
                                               style: TextStyle(
                                                 color: kSecondaryText,
                                                 fontSize: isSmall ? 12 : 13,
+                                                height: 1.25,
                                               ),
+                                              textAlign: TextAlign.end,
+                                              overflow: TextOverflow.ellipsis,
                                             ),
                                           ],
                                         ),
                                       ),
                                       SizedBox(width: isSmall ? 10 : 12),
-                                      // Gradient avatar with child's initial
+                                      // Same gender icons as child detail header (boy / girl / neutral)
                                       Container(
                                         width: isSmall ? 50 : 58,
                                         height: isSmall ? 50 : 58,
-                                        decoration: const BoxDecoration(
+                                        decoration: BoxDecoration(
                                           shape: BoxShape.circle,
-                                          gradient: LinearGradient(
+                                          gradient: const LinearGradient(
                                             begin: Alignment.topLeft,
                                             end: Alignment.bottomRight,
                                             colors: [
@@ -660,16 +823,19 @@ class _ChildInfoCard extends StatelessWidget {
                                               Color(0xFF35C38F),
                                             ],
                                           ),
-                                        ),
-                                        child: Center(
-                                          child: Text(
-                                            childName.isNotEmpty ? childName[0] : '؟',
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: isSmall ? 20 : 24,
-                                              fontWeight: FontWeight.w800,
-                                            ),
+                                          border: Border.all(
+                                            color: Colors.white.withValues(alpha: 0.55),
+                                            width: 2,
                                           ),
+                                        ),
+                                        child: Icon(
+                                          isMaleGender(gender)
+                                              ? Icons.boy_rounded
+                                              : isFemaleGender(gender)
+                                                  ? Icons.girl_rounded
+                                                  : Icons.child_care_rounded,
+                                          color: Colors.white,
+                                          size: isSmall ? 30 : 34,
                                         ),
                                       ),
                                     ],
@@ -691,7 +857,9 @@ class _ChildInfoCard extends StatelessWidget {
                                     child: Row(
                                       children: [
                                         Text(
-                                          next.dateLabel,
+                                          next.hasAppointment
+                                              ? next.dateLabel
+                                              : l10n.dateNone,
                                           style: TextStyle(
                                             color: cardStatusColor,
                                             fontSize: isSmall ? 12 : 13,
@@ -705,8 +873,8 @@ class _ChildInfoCard extends StatelessWidget {
                                             children: [
                                               Text(
                                                 next.hasAppointment
-                                                    ? 'التطعيم القادم'
-                                                    : 'لا يوجد موعد قادم',
+                                                    ? l10n.homeNextVaccine
+                                                    : l10n.homeNoUpcomingApptShort,
                                                 style: TextStyle(
                                                   color: kSecondaryText,
                                                   fontSize: isSmall ? 11 : 12,
@@ -757,24 +925,33 @@ class _ChildInfoCard extends StatelessWidget {
 
   Future<_NextAppointmentData> _fetchNextAppointment(
     DocumentReference<Map<String, dynamic>> childReference,
+    String vaccineFallback,
+    Locale locale,
+    String Function(DateTime) formatDate,
   ) async {
     final query = await FirebaseFirestore.instance
         .collection('appointments')
-        .where('child_id', isEqualTo: childReference)
+        .where(
+          AppointmentFields.childId,
+          isEqualTo: appointmentChildRefForFlutterFlow(childReference),
+        )
         .get();
 
     final now = DateTime.now();
+    final todayStart = _localDateOnly(now);
     DateTime? bestDate;
     Map<String, dynamic>? bestData;
 
     for (final doc in query.docs) {
       final data = doc.data();
       final status =
-          (data['appointment_status'] as String?)?.toLowerCase() ?? '';
-      if (status == 'cancelled' || status == 'completed') continue;
-      final planned = data['planned_date'] as Timestamp?;
+          (data[AppointmentFields.appointmentStatus] as String?)?.toLowerCase() ?? '';
+      if (_isSkippedAppointmentStatus(status)) continue;
+      final planned = data[AppointmentFields.plannedDate] as Timestamp?;
       final date = planned?.toDate();
       if (date == null) continue;
+      final plannedDay = _localDateOnly(date);
+      if (plannedDay.isBefore(todayStart)) continue;
       if (bestDate == null || date.isBefore(bestDate)) {
         bestDate = date;
         bestData = data;
@@ -785,54 +962,33 @@ class _ChildInfoCard extends StatelessWidget {
       return const _NextAppointmentData.empty();
     }
 
-    final vaccineField = bestData['vaccine_id'];
-    String vaccineName = 'مطعوم';
+    final vaccineField = bestData[AppointmentFields.vaccineId];
+    String vaccineName = vaccineFallback;
     if (vaccineField is DocumentReference<Map<String, dynamic>>) {
       final vaccineDoc = await vaccineField.get();
-      final vaccineData = vaccineDoc.data();
-      final fromDb = (vaccineData?['vaccine_name'] as String?)?.trim();
-      if (fromDb != null && fromDb.isNotEmpty) vaccineName = fromDb;
+      final vaccineData = vaccineDoc.data() ?? {};
+      vaccineName = localizedVaccineName(locale, vaccineData, vaccineFallback);
     } else if (vaccineField is DocumentReference) {
       final vaccineDoc = await FirebaseFirestore.instance
           .doc(vaccineField.path)
           .get();
-      final vaccineData = vaccineDoc.data();
-      final fromDb = (vaccineData?['vaccine_name'] as String?)?.trim();
-      if (fromDb != null && fromDb.isNotEmpty) vaccineName = fromDb;
+      final vaccineData = vaccineDoc.data() ?? {};
+      vaccineName = localizedVaccineName(locale, vaccineData, vaccineFallback);
     } else if (vaccineField is String && vaccineField.isNotEmpty) {
       final vaccineDoc = await FirebaseFirestore.instance
           .collection('vaccines_master')
           .doc(vaccineField)
           .get();
-      final vaccineData = vaccineDoc.data();
-      final fromDb = (vaccineData?['vaccine_name'] as String?)?.trim();
-      if (fromDb != null && fromDb.isNotEmpty) vaccineName = fromDb;
+      final vaccineData = vaccineDoc.data() ?? {};
+      vaccineName = localizedVaccineName(locale, vaccineData, vaccineFallback);
     }
 
     return _NextAppointmentData(
       hasAppointment: true,
       isOverdue: bestDate.isBefore(now),
-      dateLabel: _formatDate(bestDate),
+      dateLabel: formatDate(bestDate),
       vaccineName: vaccineName,
     );
-  }
-
-  static String _formatDate(DateTime date) {
-    const months = <int, String>{
-      1: 'يناير',
-      2: 'فبراير',
-      3: 'مارس',
-      4: 'أبريل',
-      5: 'مايو',
-      6: 'يونيو',
-      7: 'يوليو',
-      8: 'أغسطس',
-      9: 'سبتمبر',
-      10: 'أكتوبر',
-      11: 'نوفمبر',
-      12: 'ديسمبر',
-    };
-    return '${date.day} ${months[date.month] ?? ''}';
   }
 
   static String _readText(
@@ -863,47 +1019,6 @@ class _ChildInfoCard extends StatelessWidget {
     }
     return null;
   }
-
-  static String _ageLabel(DateTime? birthDate) {
-    if (birthDate == null) return 'العمر غير متوفر';
-    final now = DateTime.now();
-    var years = now.year - birthDate.year;
-    var months = now.month - birthDate.month;
-    if (now.day < birthDate.day) months -= 1;
-    if (months < 0) {
-      years -= 1;
-      months += 12;
-    }
-    if (years <= 0) {
-      if (months == 1) return 'شهر واحد';
-      return '$months ${_arabicMonthWord(months)}';
-    }
-    if (months == 0) {
-      if (years == 1) return 'سنة واحدة';
-      return '$years ${_arabicYearWord(years)}';
-    }
-    final yearText = years == 1
-        ? 'سنة واحدة'
-        : '$years ${_arabicYearWord(years)}';
-    final monthText = months == 1
-        ? 'شهر واحد'
-        : '$months ${_arabicMonthWord(months)}';
-    return '$yearText و $monthText';
-  }
-
-  static String _arabicYearWord(int n) {
-    if (n == 1) return 'سنة';
-    if (n == 2) return 'سنتين';
-    if (n >= 3 && n <= 10) return 'سنوات';
-    return 'سنة';
-  }
-
-  static String _arabicMonthWord(int n) {
-    if (n == 1) return 'شهر';
-    if (n == 2) return 'شهرين';
-    if (n >= 3 && n <= 10) return 'أشهر';
-    return 'شهراً';
-  }
 }
 
 class _NextAppointmentData {
@@ -917,18 +1032,11 @@ class _NextAppointmentData {
   const _NextAppointmentData.empty()
     : hasAppointment = false,
       isOverdue = false,
-      dateLabel = 'لا يوجد',
-      vaccineName = '—';
+      dateLabel = '',
+      vaccineName = '';
 
   final bool hasAppointment;
   final bool isOverdue;
   final String dateLabel;
   final String vaccineName;
-}
-
-String _arabicDayWord(int n) {
-  if (n == 1) return 'يوم';
-  if (n == 2) return 'يومين';
-  if (n >= 3 && n <= 10) return 'أيام';
-  return 'يوماً';
 }

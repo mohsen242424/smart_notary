@@ -16,8 +16,20 @@ class AccountPage extends StatefulWidget {
 
 class _AccountPageState extends State<AccountPage> {
   final _auth = AuthService();
-  late final Future<({Map<String, dynamic>? profile, int linkedChildrenCount})>
+  late Future<({Map<String, dynamic>? profile, int linkedChildrenCount})>
+      _accountFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _accountFuture = _loadAccountData();
+  }
+
+  void _reloadAccount() {
+    setState(() {
       _accountFuture = _loadAccountData();
+    });
+  }
 
   Future<({Map<String, dynamic>? profile, int linkedChildrenCount})>
       _loadAccountData() async {
@@ -192,6 +204,133 @@ class _AccountPageState extends State<AccountPage> {
     );
   }
 
+  Future<void> _openEditPhoneSheet(String currentDisplay) async {
+    final initial = currentDisplay == 'غير متوفر' ? '' : currentDisplay;
+    final controller = TextEditingController(text: initial);
+    final formKey = GlobalKey<FormState>();
+    var busy = false;
+    String? error;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            20, 20, 20,
+            MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFDDE3EC),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: kPrimaryBlue.withValues(alpha: 0.12),
+                      ),
+                      child: const Icon(
+                        Icons.phone_android_rounded,
+                        color: kPrimaryBlue,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Text(
+                      'تعديل رقم الهاتف',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: kPrimaryText,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                if (error != null) ...[
+                  AppHintBanner(message: error!, error: true),
+                  const SizedBox(height: 10),
+                ],
+                TextFormField(
+                  controller: controller,
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(
+                    labelText: 'رقم الهاتف',
+                    hintText: 'مثال: 0791234567',
+                  ),
+                  validator: (v) {
+                    final d = (v ?? '').replaceAll(RegExp(r'\D'), '');
+                    if (d.length < 9) {
+                      return 'أدخل رقماً صحيحاً (لا يقل عن 9 أرقام)';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 18),
+                FilledButton.icon(
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          if (!formKey.currentState!.validate()) return;
+                          set(() {
+                            busy = true;
+                            error = null;
+                          });
+                          try {
+                            await _auth.updateProfilePhoneNumber(controller.text);
+                            if (ctx.mounted) Navigator.of(ctx).pop();
+                            _reloadAccount();
+                          } on AuthException catch (e) {
+                            set(() => error = e.message);
+                          } catch (_) {
+                            set(() => error = 'تعذر حفظ الرقم');
+                          } finally {
+                            set(() => busy = false);
+                          }
+                        },
+                  icon: busy
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.check_rounded),
+                  label: Text(busy ? 'جاري الحفظ...' : 'حفظ'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    controller.dispose();
+  }
+
   // ── Build ────────────────────────────────────────────────────────────────
 
   @override
@@ -258,6 +397,8 @@ class _AccountPageState extends State<AccountPage> {
                           icon: Icons.phone_android_outlined,
                           title: 'رقم الهاتف',
                           subtitle: phone,
+                          onTap: () => _openEditPhoneSheet(phone),
+                          showArrow: true,
                         ),
                         const _Divider(),
                         AppSettingsTile(

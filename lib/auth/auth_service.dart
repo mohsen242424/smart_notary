@@ -203,6 +203,32 @@ class AuthService {
     return fetchMainUserProfile(authUid: user.uid, legacyNationalId: legacyId);
   }
 
+  /// يحدّث حقل `phone_number` في مستند `main-user/{uid}` للمستخدم الحالي.
+  Future<void> updateProfilePhoneNumber(String raw) async {
+    final user = _firebaseAuth.currentUser;
+    if (user == null) {
+      throw const AuthException('لا يوجد مستخدم مسجل حالياً');
+    }
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      throw const AuthException('أدخل رقم الهاتف');
+    }
+    final digits = trimmed.replaceAll(RegExp(r'\s+'), '');
+    if (digits.replaceAll(RegExp(r'\D'), '').length < 9) {
+      throw const AuthException('رقم الهاتف قصير جداً');
+    }
+    try {
+      final ref = _firestore.collection(_collectionName).doc(user.uid);
+      final snap = await ref.get();
+      if (!snap.exists) {
+        throw const AuthException('تعذر العثور على ملف المستخدم');
+      }
+      await ref.update({'phone_number': trimmed});
+    } on FirebaseException catch (e) {
+      throw AuthException('تعذر حفظ الرقم (${e.code})');
+    }
+  }
+
   Future<void> changePassword({
     required String currentPassword,
     required String newPassword,

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
+import '../../l10n/app_localizations.dart';
+import '../../l10n/long_copy.dart';
 import '../../theme/brand_colors.dart';
 import '../../widgets/app_ui.dart';
 
@@ -33,12 +35,12 @@ class _HealthCentersPageState extends State<HealthCentersPage> {
   }
 
   Future<void> _prepareLocation() async {
+    final l10n = AppLocalizations.of(context)!;
     final enabled = await Geolocator.isLocationServiceEnabled();
     if (!enabled) {
       if (mounted) {
         setState(() {
-          _locationMessage =
-              'خدمة الموقع غير مفعّلة على الجهاز. يمكنك استخدام الخريطة والتمرير يدوياً.';
+          _locationMessage = l10n.healthLocationServicesOff;
         });
       }
       return;
@@ -55,8 +57,7 @@ class _HealthCentersPageState extends State<HealthCentersPage> {
         permission == LocationPermission.deniedForever) {
       setState(() {
         _locationAllowed = false;
-        _locationMessage =
-            'لم يُمنح إذن الموقع. الخريطة تظهر عمان؛ يمكنك تفعيل الموقع من إعدادات التطبيق لإظهار موقعك.';
+        _locationMessage = l10n.healthLocationDenied;
       });
       return;
     }
@@ -95,6 +96,7 @@ class _HealthCentersPageState extends State<HealthCentersPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final h = MediaQuery.sizeOf(context).height;
     final mapHeight = (h * 0.36).clamp(220.0, 340.0);
     final bottomPad = MediaQuery.paddingOf(context).bottom + 8;
@@ -102,7 +104,7 @@ class _HealthCentersPageState extends State<HealthCentersPage> {
     return Scaffold(
       backgroundColor: kPrimaryBackground,
       appBar: AppBar(
-        title: const Text('المراكز الصحية'),
+        title: Text(l10n.healthCentersTitle),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -136,70 +138,49 @@ class _HealthCentersPageState extends State<HealthCentersPage> {
               padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPad),
               children: [
                 Text(
-                  'دليل تطعيم الأطفال في المراكز الصحية',
+                  l10n.healthGuideTitle,
                   style: Theme.of(context).textTheme.titleLarge,
-                  textAlign: TextAlign.right,
+                  textAlign: TextAlign.start,
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'هذه المعلومات مخصصة لقسم «الأمومة والطفولة» داخل المراكز الصحية، وهو القسم المسؤول عن المطاعيم.',
+                  l10n.healthGuideIntro,
                   style: TextStyle(
                     color: kSecondaryText,
                     fontSize: 14,
                     height: 1.5,
                   ),
-                  textAlign: TextAlign.right,
+                  textAlign: TextAlign.start,
                 ),
                 const SizedBox(height: 20),
                 _GuideCard(
                   icon: Icons.schedule_rounded,
-                  title: 'أوقات تقديم المطاعيم',
-                  paragraphs: const [
-                    'تختلف مواعيد التطعيم قليلاً عن دوام المركز العام، لضمان جودة اللقاحات.',
-                    'الأيام: من الأحد إلى الأربعاء (غالباً ما يكون يوم الخميس مخصصاً للجرد أو الحالات الطارئة فقط في بعض المراكز).',
-                    'الساعات: من الساعة 8:30 صباحاً حتى الساعة 1:00 ظهراً (يُفضل الحضور مبكراً لأن بعض المطعومات تُفتح في «فيالات» جماعية وتحتاج عدداً معيناً من الأطفال).',
-                  ],
+                  title: LongCopy.of(context, 'health_times_title'),
+                  paragraphs: LongCopy.lines(context, 'health_times_body'),
                 ),
                 const SizedBox(height: 12),
                 _GuideCard(
                   icon: Icons.folder_open_rounded,
-                  title: 'الوثائق المطلوبة',
-                  paragraphs: const [
-                    'عند التوجه للمركز، يجب إحضار ما يلي لضمان تسجيل المطعوم في نظام «حكيم»:',
-                    '• كُتيب المطاعيم (الكرت الأخضر): الوثيقة الأهم لتسجيل الجرعة وتحديد موعد الجرعة القادمة.',
-                    '• الرقم الوطني للطفل (شهادة الميلاد) لتحديث بياناته على النظام الإلكتروني.',
-                    '• هوية ولي الأمر للتحقق من البيانات.',
-                  ],
+                  title: LongCopy.of(context, 'health_docs_title'),
+                  paragraphs: LongCopy.lines(context, 'health_docs_body'),
                 ),
                 const SizedBox(height: 12),
                 _GuideCard(
                   icon: Icons.payments_outlined,
-                  title: 'التكلفة والفئات المستهدفة',
-                  paragraphs: const [
-                    'مجانية بالكامل: المطاعيم ضمن «البرنامج الوطني للتطعيم» مجانية 100٪ لجميع الأطفال المتواجدين على أرض المملكة (الأردنيين وغير الأردنيين).',
-                    'مكان التطعيم: يتم التطعيم في أقرب مركز صحي لسكنك (شامل أو أولي)، ولا يشترط المركز الذي وُلد فيه الطفل.',
-                  ],
+                  title: LongCopy.of(context, 'health_cost_title'),
+                  paragraphs: LongCopy.lines(context, 'health_cost_body'),
                 ),
                 const SizedBox(height: 12),
                 _GuideCard(
                   icon: Icons.lightbulb_outline_rounded,
-                  title: 'نصائح للأهل',
-                  paragraphs: const [
-                    'الحالة الصحية: أخبري الممرضة إذا كان الطفل يعاني من حرارة مرتفعة (أكثر من 38.5 درجة) أو يأخذ مضاداً حيوياً قبل التطعيم.',
-                    'الأعراض الجانبية: من الطبيعي ظهور حرارة بسيطة أو تورم مكان الإبرة؛ استشيري الممرضة عن جرعة «الباراسيتامول» المناسبة لعمر ووزن طفلك.',
-                    'التأجيل: إذا فاتك موعد المطعوم لظرف ما، لا تنتظري الموعد القادم فقط، بل توجهي للمركز في أقرب وقت لتعديل الجدول.',
-                  ],
+                  title: LongCopy.of(context, 'health_parents_title'),
+                  paragraphs: LongCopy.lines(context, 'health_parents_body'),
                 ),
                 const SizedBox(height: 12),
                 _GuideCard(
                   icon: Icons.local_hospital_outlined,
-                  title: 'أنواع المراكز التي توفر المطعوم',
-                  paragraphs: const [
-                    'ليس كل بناء طبي يقدم مطاعيم — تأكدي أن المركز هو:',
-                    '• مركز صحي شامل: متوفر دائماً.',
-                    '• مركز صحي أولي: متوفر دائماً.',
-                    '• المراكز الفرعية: يتوفر المطعوم في أيام محددة فقط في الأسبوع؛ يُفضل التأكد من المركز قبل الزيارة.',
-                  ],
+                  title: LongCopy.of(context, 'health_types_title'),
+                  paragraphs: LongCopy.lines(context, 'health_types_body'),
                 ),
               ],
             ),
@@ -237,7 +218,7 @@ class _GuideCard extends StatelessWidget {
                 child: Text(
                   title,
                   style: Theme.of(context).textTheme.titleMedium,
-                  textAlign: TextAlign.right,
+                  textAlign: TextAlign.start,
                 ),
               ),
             ],
@@ -252,7 +233,7 @@ class _GuideCard extends StatelessWidget {
                 fontSize: 14,
                 height: 1.5,
               ),
-              textAlign: TextAlign.right,
+              textAlign: TextAlign.start,
             ),
           ],
         ],

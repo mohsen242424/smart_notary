@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 
 import '../theme/brand_colors.dart';
 import 'account_page.dart';
@@ -35,53 +36,51 @@ class _MainNavShellState extends State<MainNavShell> {
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        body: IndexedStack(index: _currentIndex, children: _pages),
-        bottomNavigationBar: Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(
-              top: BorderSide(color: Color(0xFFECEFF4), width: 1),
+    final l10n = AppLocalizations.of(context)!;
+    return Scaffold(
+      body: IndexedStack(index: _currentIndex, children: _pages),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(
+            top: BorderSide(color: Color(0xFFECEFF4), width: 1),
+          ),
+        ),
+        child: NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: (i) => setState(() => _currentIndex = i),
+          backgroundColor: Colors.white,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          indicatorColor: kPrimaryBlue.withValues(alpha: 0.15),
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home_rounded, color: kPrimaryBlue),
+              label: l10n.navHome,
             ),
-          ),
-          child: NavigationBar(
-            selectedIndex: _currentIndex,
-            onDestinationSelected: (i) => setState(() => _currentIndex = i),
-            backgroundColor: Colors.white,
-            elevation: 0,
-            surfaceTintColor: Colors.transparent,
-            indicatorColor: kPrimaryBlue.withValues(alpha: 0.15),
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded, color: kPrimaryBlue),
-                label: 'الرئيسية',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.calendar_month_outlined),
-                selectedIcon: Icon(Icons.calendar_month_rounded, color: kPrimaryBlue),
-                label: 'المواعيد',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.verified_outlined),
-                selectedIcon: Icon(Icons.verified_rounded, color: kPrimaryBlue),
-                label: 'الشهادة',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.tips_and_updates_outlined),
-                selectedIcon: Icon(Icons.tips_and_updates_rounded, color: kPrimaryBlue),
-                label: 'نصائح',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.person_outline),
-                selectedIcon: Icon(Icons.person_rounded, color: kPrimaryBlue),
-                label: 'الحساب',
-              ),
-            ],
-          ),
+            NavigationDestination(
+              icon: const Icon(Icons.calendar_month_outlined),
+              selectedIcon: const Icon(Icons.calendar_month_rounded, color: kPrimaryBlue),
+              label: l10n.navAppointments,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.verified_outlined),
+              selectedIcon: const Icon(Icons.verified_rounded, color: kPrimaryBlue),
+              label: l10n.navCertificate,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.tips_and_updates_outlined),
+              selectedIcon: const Icon(Icons.tips_and_updates_rounded, color: kPrimaryBlue),
+              label: l10n.navTips,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.person_outline),
+              selectedIcon: const Icon(Icons.person_rounded, color: kPrimaryBlue),
+              label: l10n.navAccount,
+            ),
+          ],
         ),
       ),
     );

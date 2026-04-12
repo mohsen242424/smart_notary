@@ -747,98 +747,114 @@ class _ChildInfoCard extends ConsumerWidget {
                               padding: EdgeInsets.all(isSmall ? 12 : 14),
                               child: Column(
                                 children: [
-                                  Row(
-                                    crossAxisAlignment: CrossAxisAlignment.center,
-                                    children: [
-                                      // Status badge (trailing/left side)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 5,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: cardStatusColor.withValues(alpha: 0.12),
-                                          borderRadius: BorderRadius.circular(12),
-                                        ),
-                                        child: Text(
-                                          next.isOverdue
-                                              ? l10n.homeStatusOverdue
-                                              : next.hasAppointment
-                                              ? l10n.homeStatusUpcoming
-                                              : l10n.homeStatusNone,
-                                          style: TextStyle(
-                                            color: cardStatusColor,
-                                            fontSize: isSmall ? 11 : 12,
-                                            fontWeight: FontWeight.w700,
-                                            height: 1.2,
-                                          ),
-                                        ),
-                                      ),
-                                      const Spacer(),
-                                      // Name & age (end-aligned; column only as tall as text so it centers with avatar)
-                                      Flexible(
-                                        child: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          crossAxisAlignment: CrossAxisAlignment.end,
-                                          children: [
-                                            Text(
-                                              childDisplayName,
-                                              maxLines: 1,
+                                  // Fixed-height header so every card aligns the same (badge / name / avatar).
+                                  SizedBox(
+                                    height: isSmall ? 56 : 64,
+                                    child: Row(
+                                      crossAxisAlignment: CrossAxisAlignment.center,
+                                      children: [
+                                        Align(
+                                          alignment: AlignmentDirectional.centerStart,
+                                          child: Container(
+                                            constraints: const BoxConstraints(minHeight: 30),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 6,
+                                            ),
+                                            alignment: Alignment.center,
+                                            decoration: BoxDecoration(
+                                              color: cardStatusColor.withValues(alpha: 0.12),
+                                              borderRadius: BorderRadius.circular(12),
+                                            ),
+                                            child: Text(
+                                              next.isOverdue
+                                                  ? l10n.homeStatusOverdue
+                                                  : next.hasAppointment
+                                                  ? l10n.homeStatusUpcoming
+                                                  : l10n.homeStatusNone,
                                               style: TextStyle(
-                                                color: kPrimaryText,
-                                                fontSize: isSmall ? 18 : 22,
-                                                fontWeight: FontWeight.w800,
+                                                color: cardStatusColor,
+                                                fontSize: isSmall ? 11 : 12,
+                                                fontWeight: FontWeight.w700,
                                                 height: 1.15,
                                               ),
-                                              textAlign: TextAlign.end,
-                                              overflow: TextOverflow.ellipsis,
                                             ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              ageLabel,
-                                              maxLines: 2,
-                                              style: TextStyle(
-                                                color: kSecondaryText,
-                                                fontSize: isSmall ? 12 : 13,
-                                                height: 1.25,
+                                          ),
+                                        ),
+                                        Expanded(
+                                          child: Align(
+                                            alignment: AlignmentDirectional.centerEnd,
+                                            child: ConstrainedBox(
+                                              constraints: BoxConstraints(
+                                                maxWidth: w * 0.52,
                                               ),
-                                              textAlign: TextAlign.end,
-                                              overflow: TextOverflow.ellipsis,
+                                              child: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                mainAxisAlignment: MainAxisAlignment.center,
+                                                crossAxisAlignment: CrossAxisAlignment.end,
+                                                children: [
+                                                  Text(
+                                                    childDisplayName,
+                                                    maxLines: 1,
+                                                    style: TextStyle(
+                                                      color: kPrimaryText,
+                                                      fontSize: isSmall ? 18 : 22,
+                                                      fontWeight: FontWeight.w800,
+                                                      height: 1.2,
+                                                    ),
+                                                    textAlign: TextAlign.end,
+                                                    overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Text(
+                                                    ageLabel,
+                                                    maxLines: 2,
+                                                    style: TextStyle(
+                                                      color: kSecondaryText,
+                                                      fontSize: isSmall ? 12 : 13,
+                                                      height: 1.25,
+                                                    ),
+                                                    textAlign: TextAlign.end,
+                                                    overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                ],
+                                              ),
                                             ),
-                                          ],
-                                        ),
-                                      ),
-                                      SizedBox(width: isSmall ? 10 : 12),
-                                      // Same gender icons as child detail header (boy / girl / neutral)
-                                      Container(
-                                        width: isSmall ? 50 : 58,
-                                        height: isSmall ? 50 : 58,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          gradient: const LinearGradient(
-                                            begin: Alignment.topLeft,
-                                            end: Alignment.bottomRight,
-                                            colors: [
-                                              Color(0xFF2E86DE),
-                                              Color(0xFF35C38F),
-                                            ],
-                                          ),
-                                          border: Border.all(
-                                            color: Colors.white.withValues(alpha: 0.55),
-                                            width: 2,
                                           ),
                                         ),
-                                        child: Icon(
-                                          isMaleGender(gender)
-                                              ? Icons.boy_rounded
-                                              : isFemaleGender(gender)
-                                                  ? Icons.girl_rounded
-                                                  : Icons.child_care_rounded,
-                                          color: Colors.white,
-                                          size: isSmall ? 30 : 34,
+                                        SizedBox(width: isSmall ? 10 : 12),
+                                        // Same gender icons as child detail header (boy / girl / neutral)
+                                        Container(
+                                          width: isSmall ? 50 : 58,
+                                          height: isSmall ? 50 : 58,
+                                          alignment: Alignment.center,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            gradient: const LinearGradient(
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
+                                              colors: [
+                                                Color(0xFF2E86DE),
+                                                Color(0xFF35C38F),
+                                              ],
+                                            ),
+                                            border: Border.all(
+                                              color: Colors.white.withValues(alpha: 0.55),
+                                              width: 2,
+                                            ),
+                                          ),
+                                          child: Icon(
+                                            isMaleGender(gender)
+                                                ? Icons.boy_rounded
+                                                : isFemaleGender(gender)
+                                                    ? Icons.girl_rounded
+                                                    : Icons.child_care_rounded,
+                                            color: Colors.white,
+                                            size: isSmall ? 30 : 34,
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                   const SizedBox(height: 12),
                                   // Appointment info box
@@ -855,46 +871,62 @@ class _ChildInfoCard extends ConsumerWidget {
                                       borderRadius: BorderRadius.circular(14),
                                     ),
                                     child: Row(
+                                      crossAxisAlignment: CrossAxisAlignment.center,
                                       children: [
-                                        Text(
-                                          next.hasAppointment
-                                              ? next.dateLabel
-                                              : l10n.dateNone,
-                                          style: TextStyle(
-                                            color: cardStatusColor,
-                                            fontSize: isSmall ? 12 : 13,
-                                            fontWeight: FontWeight.w700,
+                                        Flexible(
+                                          flex: 2,
+                                          child: Text(
+                                            next.hasAppointment
+                                                ? next.dateLabel
+                                                : l10n.dateNone,
+                                            style: TextStyle(
+                                              color: cardStatusColor,
+                                              fontSize: isSmall ? 12 : 13,
+                                              fontWeight: FontWeight.w700,
+                                              height: 1.25,
+                                            ),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            textAlign: TextAlign.start,
                                           ),
                                         ),
                                         const SizedBox(width: 8),
                                         Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.end,
-                                            children: [
-                                              Text(
-                                                next.hasAppointment
-                                                    ? l10n.homeNextVaccine
-                                                    : l10n.homeNoUpcomingApptShort,
-                                                style: TextStyle(
-                                                  color: kSecondaryText,
-                                                  fontSize: isSmall ? 11 : 12,
-                                                ),
-                                              ),
-                                              if (next.hasAppointment) ...[
-                                                const SizedBox(height: 2),
+                                          flex: 5,
+                                          child: Align(
+                                            alignment: AlignmentDirectional.centerEnd,
+                                            child: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              crossAxisAlignment: CrossAxisAlignment.end,
+                                              children: [
                                                 Text(
-                                                  next.vaccineName,
+                                                  next.hasAppointment
+                                                      ? l10n.homeNextVaccine
+                                                      : l10n.homeNoUpcomingApptShort,
                                                   style: TextStyle(
-                                                    color: kPrimaryText,
-                                                    fontWeight: FontWeight.w700,
-                                                    fontSize: isSmall ? 13 : 15,
+                                                    color: kSecondaryText,
+                                                    fontSize: isSmall ? 11 : 12,
+                                                    height: 1.2,
                                                   ),
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
                                                   textAlign: TextAlign.end,
                                                 ),
+                                                if (next.hasAppointment) ...[
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    next.vaccineName,
+                                                    style: TextStyle(
+                                                      color: kPrimaryText,
+                                                      fontWeight: FontWeight.w700,
+                                                      fontSize: isSmall ? 13 : 15,
+                                                      height: 1.2,
+                                                    ),
+                                                    maxLines: 2,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    textAlign: TextAlign.end,
+                                                  ),
+                                                ],
                                               ],
-                                            ],
+                                            ),
                                           ),
                                         ),
                                         const SizedBox(width: 8),

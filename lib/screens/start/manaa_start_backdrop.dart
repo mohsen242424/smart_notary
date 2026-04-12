@@ -39,11 +39,36 @@ class SubtleBrandWavesPainter extends CustomPainter {
       canvas.drawCircle(center, radius, paint);
     }
 
-    softBlob(Offset(size.width * 0.9, size.height * 0.05), size.width * 0.58, _pink, 0.11);
-    softBlob(Offset(size.width * 0.05, size.height * 0.32), size.width * 0.52, _blue, 0.09);
-    softBlob(Offset(size.width * 0.82, size.height * 0.55), size.width * 0.48, _blue, 0.07);
-    softBlob(Offset(size.width * 0.12, size.height * 0.78), size.width * 0.44, _pink, 0.08);
-    softBlob(Offset(size.width * 0.55, size.height * 0.92), size.width * 0.5, _blue, 0.06);
+    softBlob(
+      Offset(size.width * 0.9, size.height * 0.05),
+      size.width * 0.58,
+      _pink,
+      0.11,
+    );
+    softBlob(
+      Offset(size.width * 0.05, size.height * 0.32),
+      size.width * 0.52,
+      _blue,
+      0.09,
+    );
+    softBlob(
+      Offset(size.width * 0.82, size.height * 0.55),
+      size.width * 0.48,
+      _blue,
+      0.07,
+    );
+    softBlob(
+      Offset(size.width * 0.12, size.height * 0.78),
+      size.width * 0.44,
+      _pink,
+      0.08,
+    );
+    softBlob(
+      Offset(size.width * 0.55, size.height * 0.92),
+      size.width * 0.5,
+      _blue,
+      0.06,
+    );
   }
 
   @override

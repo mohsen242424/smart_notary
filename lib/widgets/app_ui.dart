@@ -35,11 +35,7 @@ class AppCardBox extends StatelessWidget {
 }
 
 class AppHintBanner extends StatelessWidget {
-  const AppHintBanner({
-    super.key,
-    required this.message,
-    this.error = false,
-  });
+  const AppHintBanner({super.key, required this.message, this.error = false});
 
   final String message;
   final bool error;
@@ -86,7 +82,11 @@ class AppSettingsTile extends StatelessWidget {
         child: Row(
           children: [
             if (showArrow && onTap != null) ...[
-              const Icon(Icons.chevron_left_rounded, color: Color(0xFFB5BCC5), size: 20),
+              const Icon(
+                Icons.chevron_left_rounded,
+                color: Color(0xFFB5BCC5),
+                size: 20,
+              ),
               const SizedBox(width: 6),
             ],
             Expanded(
@@ -125,4 +125,3 @@ class AppSettingsTile extends StatelessWidget {
     );
   }
 }
-

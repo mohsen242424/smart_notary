@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'auth_error_code.dart';
+
 class AuthService {
   AuthService({
     FirebaseFirestore? firestore,
@@ -69,29 +71,27 @@ class AuthService {
     if (code == 'user-not-found' ||
         code == 'wrong-password' ||
         code == 'invalid-credential') {
-      throw const AuthException(
-        'البريد المعتمد على الرقم الوطني أو كلمة المرور غير صحيحة',
-      );
+      throw const AuthException(AuthErrorCode.invalidNationalIdOrPassword);
     }
     if (code == 'invalid-email') {
-      throw const AuthException('الرقم الوطني غير صالح بعد التحويل إلى بريد');
+      throw const AuthException(AuthErrorCode.invalidNationalIdEmail);
     }
     if (code == 'user-disabled') {
-      throw const AuthException('تم تعطيل هذا الحساب');
+      throw const AuthException(AuthErrorCode.userDisabled);
     }
     if (code == 'network-request-failed') {
-      throw const AuthException('تحقق من الاتصال بالإنترنت');
+      throw const AuthException(AuthErrorCode.networkFailed);
     }
     if (code == 'too-many-requests') {
-      throw const AuthException('محاولات كثيرة، حاول لاحقاً');
+      throw const AuthException(AuthErrorCode.tooManyRequests);
     }
     if (code == 'email-already-in-use') {
-      throw const AuthException('هذا الرقم الوطني (البريد) مسجل مسبقاً');
+      throw const AuthException(AuthErrorCode.nationalIdEmailInUse);
     }
     if (code == 'weak-password') {
-      throw const AuthException('كلمة المرور ضعيفة');
+      throw const AuthException(AuthErrorCode.weakPassword);
     }
-    throw AuthException('تعذر تسجيل الدخول، حاول مرة أخرى (${e.code})');
+    throw AuthException(AuthErrorCode.signInUnknown, e.code);
   }
 
   Future<void> signOut() async {
@@ -109,17 +109,17 @@ class AuthService {
   }) async {
     final normalizedId = _normalizeNationalId(nationalId);
     if (normalizedId.isEmpty) {
-      throw const AuthException('الرجاء إدخال الرقم الوطني');
+      throw const AuthException(AuthErrorCode.nationalIdRequired);
     }
     if (password.length < 6) {
-      throw const AuthException('كلمة المرور يجب أن تكون 6 أحرف أو أكثر');
+      throw const AuthException(AuthErrorCode.passwordTooShort);
     }
 
     final manaaEmail = manaaEmailFromNationalId(normalizedId);
     final legacyRef = _firestore.collection(_collectionName).doc(normalizedId);
     final legacyExists = await legacyRef.get();
     if (legacyExists.exists) {
-      throw const AuthException('هذا الرقم الوطني مسجل مسبقاً');
+      throw const AuthException(AuthErrorCode.nationalIdAlreadyRegistered);
     }
 
     try {
@@ -129,7 +129,7 @@ class AuthService {
       );
       final uid = cred.user?.uid;
       if (uid == null || uid.isEmpty) {
-        throw const AuthException('تعذر إنشاء الحساب');
+        throw const AuthException(AuthErrorCode.signUpFailed);
       }
 
       await _firestore.collection(_collectionName).doc(uid).set({
@@ -148,7 +148,7 @@ class AuthService {
       await _cacheNationalId(normalizedId);
     } on FirebaseAuthException catch (e) {
       if (e.code == 'email-already-in-use') {
-        throw const AuthException('هذا الرقم الوطني مسجل مسبقاً');
+        throw const AuthException(AuthErrorCode.nationalIdAlreadyRegistered);
       }
       _throwAuthFromFirebase(e);
     }
@@ -160,7 +160,7 @@ class AuthService {
   }) async {
     final normalizedId = _normalizeNationalId(nationalId);
     if (normalizedId.isEmpty) {
-      throw const AuthException('الرجاء إدخال الرقم الوطني');
+      throw const AuthException(AuthErrorCode.nationalIdRequired);
     }
 
     try {
@@ -171,7 +171,7 @@ class AuthService {
       final uid = cred.user?.uid;
       if (uid == null || uid.isEmpty) {
         await _firebaseAuth.signOut();
-        throw const AuthException('تعذر إكمال تسجيل الدخول');
+        throw const AuthException(AuthErrorCode.signInCompleteFailed);
       }
 
       final data = await fetchMainUserProfile(
@@ -180,9 +180,7 @@ class AuthService {
       );
       if (data == null) {
         await _firebaseAuth.signOut();
-        throw const AuthException(
-          'لا يوجد ملف مستخدم مرتبط بهذا الحساب في قاعدة البيانات',
-        );
+        throw const AuthException(AuthErrorCode.noUserProfileInDatabase);
       }
 
       final nid = (data['national_id'] as String?)?.trim();
@@ -194,11 +192,15 @@ class AuthService {
 
   Future<Map<String, dynamic>?> getCurrentUserProfile() async {
     final user = _firebaseAuth.currentUser;
-    if (user == null) return null;
+    if (user == null) {
+      return null;
+    }
 
     final legacyId =
         await getSignedInNationalId() ?? nationalIdFromManaaEmail(user.email);
-    if (legacyId == null || legacyId.isEmpty) return null;
+    if (legacyId == null || legacyId.isEmpty) {
+      return null;
+    }
 
     return fetchMainUserProfile(authUid: user.uid, legacyNationalId: legacyId);
   }
@@ -207,25 +209,25 @@ class AuthService {
   Future<void> updateProfilePhoneNumber(String raw) async {
     final user = _firebaseAuth.currentUser;
     if (user == null) {
-      throw const AuthException('لا يوجد مستخدم مسجل حالياً');
+      throw const AuthException(AuthErrorCode.noSignedInUser);
     }
     final trimmed = raw.trim();
     if (trimmed.isEmpty) {
-      throw const AuthException('أدخل رقم الهاتف');
+      throw const AuthException(AuthErrorCode.phoneRequired);
     }
     final digits = trimmed.replaceAll(RegExp(r'\s+'), '');
     if (digits.replaceAll(RegExp(r'\D'), '').length < 9) {
-      throw const AuthException('رقم الهاتف قصير جداً');
+      throw const AuthException(AuthErrorCode.phoneTooShort);
     }
     try {
       final ref = _firestore.collection(_collectionName).doc(user.uid);
       final snap = await ref.get();
       if (!snap.exists) {
-        throw const AuthException('تعذر العثور على ملف المستخدم');
+        throw const AuthException(AuthErrorCode.userDocumentNotFound);
       }
       await ref.update({'phone_number': trimmed});
     } on FirebaseException catch (e) {
-      throw AuthException('تعذر حفظ الرقم (${e.code})');
+      throw AuthException(AuthErrorCode.savePhoneFailed, e.code);
     }
   }
 
@@ -234,11 +236,11 @@ class AuthService {
     required String newPassword,
   }) async {
     if (newPassword.length < 6) {
-      throw const AuthException('كلمة المرور الجديدة يجب أن تكون 6 أحرف أو أكثر');
+      throw const AuthException(AuthErrorCode.newPasswordTooShort);
     }
     final user = _firebaseAuth.currentUser;
     if (user == null || user.email == null || user.email!.isEmpty) {
-      throw const AuthException('لا يوجد مستخدم مسجل حالياً');
+      throw const AuthException(AuthErrorCode.noSignedInUser);
     }
 
     try {
@@ -251,23 +253,25 @@ class AuthService {
     } on FirebaseAuthException catch (e) {
       final code = e.code;
       if (code == 'wrong-password' || code == 'invalid-credential') {
-        throw const AuthException('كلمة المرور الحالية غير صحيحة');
+        throw const AuthException(AuthErrorCode.wrongCurrentPassword);
       }
       if (code == 'requires-recent-login') {
-        throw const AuthException('انتهت صلاحية الجلسة، سجّل الدخول مجدداً ثم أعد المحاولة');
+        throw const AuthException(AuthErrorCode.requiresRecentLogin);
       }
       if (code == 'network-request-failed') {
-        throw const AuthException('تحقق من الاتصال بالإنترنت');
+        throw const AuthException(AuthErrorCode.networkFailed);
       }
-      throw AuthException('تعذر تغيير كلمة المرور، حاول مرة أخرى (${e.code})');
+      throw AuthException(AuthErrorCode.changePasswordUnknown, e.code);
     }
   }
 }
 
 class AuthException implements Exception {
-  const AuthException(this.message);
-  final String message;
+  const AuthException(this.code, [this.detail]);
+  final AuthErrorCode code;
+  /// تفاصيل إضافية (مثل رمز خطأ Firebase) لعرضها في النص المترجم.
+  final String? detail;
 
   @override
-  String toString() => message;
+  String toString() => 'AuthException($code, $detail)';
 }

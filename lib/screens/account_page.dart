@@ -1,20 +1,25 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/bilingual_fields.dart';
 
 import '../auth/auth_service.dart';
+import '../l10n/auth_messages.dart';
+import '../providers/settings_providers.dart';
 import '../theme/brand_colors.dart';
 import '../widgets/app_ui.dart';
 import 'login_screen.dart';
 
-class AccountPage extends StatefulWidget {
+class AccountPage extends ConsumerStatefulWidget {
   const AccountPage({super.key});
 
   @override
-  State<AccountPage> createState() => _AccountPageState();
+  ConsumerState<AccountPage> createState() => _AccountPageState();
 }
 
-class _AccountPageState extends State<AccountPage> {
+class _AccountPageState extends ConsumerState<AccountPage> {
   final _auth = AuthService();
   late Future<({Map<String, dynamic>? profile, int linkedChildrenCount})>
       _accountFuture;
@@ -74,138 +79,149 @@ class _AccountPageState extends State<AccountPage> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            20, 20, 20,
-            MediaQuery.of(ctx).viewInsets.bottom + 24,
-          ),
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Handle
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFDDE3EC),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: kPrimaryBlue.withValues(alpha: 0.12),
-                      ),
-                      child: const Icon(Icons.lock_reset_rounded, color: kPrimaryBlue, size: 22),
-                    ),
-                    const SizedBox(width: 12),
-                    const Text(
-                      'تغيير كلمة السر',
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: kPrimaryText),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                if (error != null) ...[
-                  AppHintBanner(message: error!, error: true),
-                  const SizedBox(height: 10),
-                ],
-                TextFormField(
-                  controller: currentCtrl,
-                  obscureText: obscure1,
-                  decoration: InputDecoration(
-                    labelText: 'كلمة المرور الحالية',
-                    suffixIcon: IconButton(
-                      onPressed: () => set(() => obscure1 = !obscure1),
-                      icon: Icon(obscure1 ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                    ),
-                  ),
-                  validator: (v) => (v == null || v.isEmpty) ? 'أدخل كلمة المرور الحالية' : null,
-                ),
-                const SizedBox(height: 10),
-                TextFormField(
-                  controller: newCtrl,
-                  obscureText: obscure2,
-                  decoration: InputDecoration(
-                    labelText: 'كلمة المرور الجديدة',
-                    suffixIcon: IconButton(
-                      onPressed: () => set(() => obscure2 = !obscure2),
-                      icon: Icon(obscure2 ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                    ),
-                  ),
-                  validator: (v) {
-                    if (v == null || v.isEmpty) return 'أدخل كلمة المرور الجديدة';
-                    if (v.length < 6) return 'الحد الأدنى 6 أحرف';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 10),
-                TextFormField(
-                  controller: confirmCtrl,
-                  obscureText: obscure3,
-                  decoration: InputDecoration(
-                    labelText: 'تأكيد كلمة المرور الجديدة',
-                    suffixIcon: IconButton(
-                      onPressed: () => set(() => obscure3 = !obscure3),
-                      icon: Icon(obscure3 ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                    ),
-                  ),
-                  validator: (v) {
-                    if (v == null || v.isEmpty) return 'أعد تأكيد كلمة المرور';
-                    if (v != newCtrl.text) return 'كلمتا المرور غير متطابقتين';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 18),
-                FilledButton.icon(
-                  onPressed: busy
-                      ? null
-                      : () async {
-                          if (!formKey.currentState!.validate()) return;
-                          set(() { busy = true; error = null; });
-                          try {
-                            await _auth.changePassword(
-                              currentPassword: currentCtrl.text,
-                              newPassword: newCtrl.text,
-                            );
-                            if (ctx.mounted) Navigator.of(ctx).pop();
-                          } on AuthException catch (e) {
-                            set(() => error = e.message);
-                          } catch (_) {
-                            set(() => error = 'حدث خطأ أثناء تغيير كلمة السر');
-                          } finally {
-                            set(() => busy = false);
-                          }
-                        },
-                  icon: busy
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                        )
-                      : const Icon(Icons.check_rounded),
-                  label: Text(busy ? 'جاري الحفظ...' : 'حفظ كلمة المرور'),
-                ),
-              ],
+        builder: (ctx, set) {
+          final loc = AppLocalizations.of(ctx)!;
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              20, 20, 20,
+              MediaQuery.of(ctx).viewInsets.bottom + 24,
             ),
-          ),
-        ),
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFDDE3EC),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: kPrimaryBlue.withValues(alpha: 0.12),
+                        ),
+                        child: const Icon(Icons.lock_reset_rounded, color: kPrimaryBlue, size: 22),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        loc.changePasswordTitle,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: kPrimaryText,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  if (error != null) ...[
+                    AppHintBanner(message: error!, error: true),
+                    const SizedBox(height: 10),
+                  ],
+                  TextFormField(
+                    controller: currentCtrl,
+                    obscureText: obscure1,
+                    decoration: InputDecoration(
+                      labelText: loc.changePasswordCurrent,
+                      suffixIcon: IconButton(
+                        onPressed: () => set(() => obscure1 = !obscure1),
+                        icon: Icon(obscure1 ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                      ),
+                    ),
+                    validator: (v) =>
+                        (v == null || v.isEmpty) ? loc.validateEnterCurrentPassword : null,
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: newCtrl,
+                    obscureText: obscure2,
+                    decoration: InputDecoration(
+                      labelText: loc.changePasswordNew,
+                      suffixIcon: IconButton(
+                        onPressed: () => set(() => obscure2 = !obscure2),
+                        icon: Icon(obscure2 ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                      ),
+                    ),
+                    validator: (v) {
+                      if (v == null || v.isEmpty) return loc.validateEnterNewPassword;
+                      if (v.length < 6) return loc.validatePasswordMin6;
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: confirmCtrl,
+                    obscureText: obscure3,
+                    decoration: InputDecoration(
+                      labelText: loc.changePasswordConfirm,
+                      suffixIcon: IconButton(
+                        onPressed: () => set(() => obscure3 = !obscure3),
+                        icon: Icon(obscure3 ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                      ),
+                    ),
+                    validator: (v) {
+                      if (v == null || v.isEmpty) return loc.validateConfirmPassword;
+                      if (v != newCtrl.text) return loc.validatePasswordsMismatch;
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            if (!formKey.currentState!.validate()) return;
+                            set(() {
+                              busy = true;
+                              error = null;
+                            });
+                            try {
+                              await _auth.changePassword(
+                                currentPassword: currentCtrl.text,
+                                newPassword: newCtrl.text,
+                              );
+                              if (ctx.mounted) Navigator.of(ctx).pop();
+                            } on AuthException catch (e) {
+                              set(() => error = translateAuthException(loc, e));
+                            } catch (_) {
+                              set(() => error = loc.errorChangePasswordGeneric);
+                            } finally {
+                              set(() => busy = false);
+                            }
+                          },
+                    icon: busy
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Icon(Icons.check_rounded),
+                    label: Text(busy ? loc.saving : loc.savePassword),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 
   Future<void> _openEditPhoneSheet(String currentDisplay) async {
-    final initial = currentDisplay == 'غير متوفر' ? '' : currentDisplay;
+    final na = AppLocalizations.of(context)!.notAvailable;
+    final initial = currentDisplay == na ? '' : currentDisplay;
     final controller = TextEditingController(text: initial);
     final formKey = GlobalKey<FormState>();
     var busy = false;
@@ -219,113 +235,116 @@ class _AccountPageState extends State<AccountPage> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            20, 20, 20,
-            MediaQuery.of(ctx).viewInsets.bottom + 24,
-          ),
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFDDE3EC),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: kPrimaryBlue.withValues(alpha: 0.12),
-                      ),
-                      child: const Icon(
-                        Icons.phone_android_rounded,
-                        color: kPrimaryBlue,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Text(
-                      'تعديل رقم الهاتف',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: kPrimaryText,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                if (error != null) ...[
-                  AppHintBanner(message: error!, error: true),
-                  const SizedBox(height: 10),
-                ],
-                TextFormField(
-                  controller: controller,
-                  keyboardType: TextInputType.phone,
-                  textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(
-                    labelText: 'رقم الهاتف',
-                    hintText: 'مثال: 0791234567',
-                  ),
-                  validator: (v) {
-                    final d = (v ?? '').replaceAll(RegExp(r'\D'), '');
-                    if (d.length < 9) {
-                      return 'أدخل رقماً صحيحاً (لا يقل عن 9 أرقام)';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 18),
-                FilledButton.icon(
-                  onPressed: busy
-                      ? null
-                      : () async {
-                          if (!formKey.currentState!.validate()) return;
-                          set(() {
-                            busy = true;
-                            error = null;
-                          });
-                          try {
-                            await _auth.updateProfilePhoneNumber(controller.text);
-                            if (ctx.mounted) Navigator.of(ctx).pop();
-                            _reloadAccount();
-                          } on AuthException catch (e) {
-                            set(() => error = e.message);
-                          } catch (_) {
-                            set(() => error = 'تعذر حفظ الرقم');
-                          } finally {
-                            set(() => busy = false);
-                          }
-                        },
-                  icon: busy
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.check_rounded),
-                  label: Text(busy ? 'جاري الحفظ...' : 'حفظ'),
-                ),
-              ],
+        builder: (ctx, set) {
+          final loc = AppLocalizations.of(ctx)!;
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              20, 20, 20,
+              MediaQuery.of(ctx).viewInsets.bottom + 24,
             ),
-          ),
-        ),
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFDDE3EC),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: kPrimaryBlue.withValues(alpha: 0.12),
+                        ),
+                        child: const Icon(
+                          Icons.phone_android_rounded,
+                          color: kPrimaryBlue,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        loc.editPhoneTitle,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: kPrimaryText,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  if (error != null) ...[
+                    AppHintBanner(message: error!, error: true),
+                    const SizedBox(height: 10),
+                  ],
+                  TextFormField(
+                    controller: controller,
+                    keyboardType: TextInputType.phone,
+                    textInputAction: TextInputAction.done,
+                    decoration: InputDecoration(
+                      labelText: loc.fieldPhone,
+                      hintText: loc.phoneHintExample,
+                    ),
+                    validator: (v) {
+                      final d = (v ?? '').replaceAll(RegExp(r'\D'), '');
+                      if (d.length < 9) {
+                        return loc.validatePhoneDigits;
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            if (!formKey.currentState!.validate()) return;
+                            set(() {
+                              busy = true;
+                              error = null;
+                            });
+                            try {
+                              await _auth.updateProfilePhoneNumber(controller.text);
+                              if (ctx.mounted) Navigator.of(ctx).pop();
+                              _reloadAccount();
+                            } on AuthException catch (e) {
+                              set(() => error = translateAuthException(loc, e));
+                            } catch (_) {
+                              set(() => error = loc.errorSavePhone);
+                            } finally {
+                              set(() => busy = false);
+                            }
+                          },
+                    icon: busy
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.check_rounded),
+                    label: Text(busy ? loc.saving : loc.save),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
     controller.dispose();
@@ -335,6 +354,10 @@ class _AccountPageState extends State<AccountPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final locale = ref.watch(localeProvider);
+    final isEnglish = locale.languageCode == 'en';
+
     return Scaffold(
       backgroundColor: kPrimaryBackground,
       body: FutureBuilder<({Map<String, dynamic>? profile, int linkedChildrenCount})>(
@@ -344,27 +367,25 @@ class _AccountPageState extends State<AccountPage> {
           final data = payload?.profile ?? {};
           final childrenCount = payload?.linkedChildrenCount ?? 0;
 
-          final name = (() {
-            final dn = (data['display_name'] as String?)?.trim();
-            if (dn != null && dn.isNotEmpty) return dn;
-            final n = (data['name'] as String?)?.trim();
-            if (n != null && n.isNotEmpty) return n;
-            return 'المستخدم';
-          })();
+          final name = localizedUserDisplayName(
+            locale,
+            data,
+            l10n.userDefaultName,
+          );
 
           final nationalId = (data['national_id'] as String?)?.trim().isNotEmpty == true
               ? (data['national_id'] as String).trim()
-              : 'غير متوفر';
+              : l10n.notAvailable;
 
           final phone = (data['phone_number'] as String?)?.trim().isNotEmpty == true
               ? (data['phone_number'] as String).trim()
-              : 'غير متوفر';
+              : l10n.notAvailable;
 
           return ListView(
             padding: EdgeInsets.zero,
             children: [
-              // ── Gradient profile header ───────────────────────
               _AccountHeader(
+                l10n: l10n,
                 name: name,
                 nationalId: nationalId,
                 childrenCount: childrenCount,
@@ -376,26 +397,25 @@ class _AccountPageState extends State<AccountPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Section: Personal info
-                    _SectionLabel(label: 'المعلومات الشخصية'),
+                    _SectionLabel(label: l10n.accountSectionPersonalInfo),
                     const SizedBox(height: 8),
                     _SettingsCard(
                       children: [
                         AppSettingsTile(
                           icon: Icons.person_outline_rounded,
-                          title: 'الاسم',
+                          title: l10n.fieldName,
                           subtitle: name,
                         ),
                         const _Divider(),
                         AppSettingsTile(
                           icon: Icons.badge_outlined,
-                          title: 'الرقم الوطني',
+                          title: l10n.fieldNationalId,
                           subtitle: nationalId,
                         ),
                         const _Divider(),
                         AppSettingsTile(
                           icon: Icons.phone_android_outlined,
-                          title: 'رقم الهاتف',
+                          title: l10n.fieldPhone,
                           subtitle: phone,
                           onTap: () => _openEditPhoneSheet(phone),
                           showArrow: true,
@@ -403,8 +423,8 @@ class _AccountPageState extends State<AccountPage> {
                         const _Divider(),
                         AppSettingsTile(
                           icon: Icons.child_care_rounded,
-                          title: 'عدد الأطفال المرتبطين',
-                          subtitle: '$childrenCount أطفال',
+                          title: l10n.fieldLinkedChildrenCount,
+                          subtitle: l10n.childrenCountLabel(childrenCount),
                         ),
                       ],
                     ),
@@ -412,16 +432,33 @@ class _AccountPageState extends State<AccountPage> {
                     const SizedBox(height: 20),
 
                     // Section: Security
-                    _SectionLabel(label: 'الأمان'),
+                    _SectionLabel(label: l10n.settings),
                     const SizedBox(height: 8),
                     _SettingsCard(
                       children: [
                         AppSettingsTile(
                           icon: Icons.lock_reset_rounded,
-                          title: 'تغيير كلمة السر',
-                          subtitle: 'تحديث كلمة المرور الخاصة بك',
+                          title: l10n.changePasswordTitle,
+                          subtitle: l10n.changePasswordSubtitle,
                           onTap: _openChangePasswordSheet,
                           showArrow: true,
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 20),
+                    _SectionLabel(label: l10n.language),
+                    const SizedBox(height: 8),
+                    _SettingsCard(
+                      children: [
+                        _LanguageToggleTile(
+                          isEnglish: isEnglish,
+                          onChanged: (value) {
+                            ref.read(localeProvider.notifier).updateLanguage(value);
+                          },
+                          label: l10n.language,
+                          activeLanguageLabel:
+                              isEnglish ? l10n.languageEnglish : l10n.languageArabic,
                         ),
                       ],
                     ),
@@ -432,7 +469,7 @@ class _AccountPageState extends State<AccountPage> {
                     OutlinedButton.icon(
                       onPressed: () => _logout(context),
                       icon: const Icon(Icons.logout_rounded),
-                      label: const Text('تسجيل الخروج'),
+                      label: Text(l10n.logout),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: kError,
                         side: BorderSide(color: kError.withValues(alpha: 0.6)),
@@ -459,11 +496,13 @@ class _AccountPageState extends State<AccountPage> {
 
 class _AccountHeader extends StatelessWidget {
   const _AccountHeader({
+    required this.l10n,
     required this.name,
     required this.nationalId,
     required this.childrenCount,
   });
 
+  final AppLocalizations l10n;
   final String name, nationalId;
   final int childrenCount;
 
@@ -487,9 +526,9 @@ class _AccountHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'الحساب الشخصي',
-                  style: TextStyle(color: Colors.white70, fontSize: 13),
+                Text(
+                  l10n.accountPersonalTitle,
+                  style: const TextStyle(color: Colors.white70, fontSize: 13),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -512,7 +551,7 @@ class _AccountHeader extends StatelessWidget {
                     ),
                     _HeaderChip(
                       icon: Icons.child_care_rounded,
-                      label: '$childrenCount أطفال',
+                      label: l10n.childrenCountLabel(childrenCount),
                     ),
                   ],
                 ),
@@ -534,7 +573,7 @@ class _AccountHeader extends StatelessWidget {
             ),
             child: Center(
               child: Text(
-                name.isNotEmpty ? name[0] : 'م',
+                name.isNotEmpty ? name[0] : l10n.letterDefaultAvatar,
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 28,
@@ -627,5 +666,51 @@ class _Divider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Divider(height: 1, indent: 56, endIndent: 16, color: Color(0xFFECEFF4));
+  }
+}
+
+class _LanguageToggleTile extends StatelessWidget {
+  const _LanguageToggleTile({
+    required this.isEnglish,
+    required this.onChanged,
+    required this.label,
+    required this.activeLanguageLabel,
+  });
+
+  final bool isEnglish;
+  final ValueChanged<bool> onChanged;
+  final String label;
+  final String activeLanguageLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: kPrimaryBlue.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Icon(Icons.language_rounded, color: kPrimaryBlue, size: 20),
+      ),
+      title: Text(
+        label,
+        style: const TextStyle(
+          color: kPrimaryText,
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      subtitle: Text(
+        activeLanguageLabel,
+        style: const TextStyle(color: kSecondaryText, fontSize: 12),
+      ),
+      trailing: Switch.adaptive(
+        value: isEnglish,
+        onChanged: onChanged,
+        activeThumbColor: const Color(0xFF35C38F),
+      ),
+    );
   }
 }

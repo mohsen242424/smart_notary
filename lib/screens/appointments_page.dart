@@ -1,20 +1,28 @@
+import 'package:add_2_calendar/add_2_calendar.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:table_calendar/table_calendar.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../auth/auth_service.dart';
+import '../models/appointment.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/bilingual_fields.dart';
+import '../l10n/format_helpers.dart';
+import '../providers/selected_child_provider.dart';
+import '../services/appointment_auto_seed.dart';
 import '../theme/brand_colors.dart';
 import '../widgets/app_ui.dart';
 
-/// موعد مخزّن مع مرجع المستند لعرضه في القائمة.
-class _AppointmentEntry {
-  const _AppointmentEntry({required this.doc, required this.day});
-
-  final QueryDocumentSnapshot<Map<String, dynamic>> doc;
-  final DateTime day;
-}
-
 DateTime _dateOnlyLocal(DateTime d) => DateTime(d.year, d.month, d.day);
+
+/// Display-only (FlutterFlow schema has no health_center / location_url on `appointments`).
+const String kAppointmentDefaultHealthCenterDisplay = 'مركز صحي عمان الشامل';
+
+String get kAppointmentDefaultLocationUrlDisplay =>
+    'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(kAppointmentDefaultHealthCenterDisplay)}';
 
 List<DocumentReference<Map<String, dynamic>>> _extractChildRefs(Map<String, dynamic> profile) {
   final result = <DocumentReference<Map<String, dynamic>>>[];
@@ -32,61 +40,141 @@ List<DocumentReference<Map<String, dynamic>>> _extractChildRefs(Map<String, dyna
   return result;
 }
 
-class AppointmentsPage extends StatefulWidget {
+/// Loads `child` documents for the signed-in parent (`parent_uid` == Firebase Auth UID).
+Future<List<DocumentReference<Map<String, dynamic>>>> _fetchChildRefsByParentUid() async {
+  final user = FirebaseAuth.instance.currentUser;
+  if (user == null) return [];
+  // ignore: avoid_print
+  print(
+    'DEBUG: Fetching children for parent UID: ${user.uid} from collection: $kAppointmentChildCollection',
+  );
+  final snap = await FirebaseFirestore.instance
+      .collection(kAppointmentChildCollection)
+      .where('parent_uid', isEqualTo: user.uid)
+      .get();
+  return snap.docs.map((d) => d.reference).toList();
+}
+
+/// Profile (optional) + child refs: prefers `child` query by [parent_uid], falls back to `related_children`.
+Future<
+    ({
+      Map<String, dynamic>? profile,
+      List<DocumentReference<Map<String, dynamic>>> refs,
+    })> _bootstrapAppointmentsPageData() async {
+  final profile = await AuthService().getCurrentUserProfile();
+  final queryRefs = await _fetchChildRefsByParentUid();
+  final refs = queryRefs.isNotEmpty ? queryRefs : _extractChildRefs(profile ?? {});
+  return (profile: profile, refs: refs);
+}
+
+DateTime? _readBirthDate(Map<String, dynamic>? data) {
+  if (data == null) return null;
+  for (final key in ['birth_date', 'date_of_birth', 'dob']) {
+    final raw = data[key];
+    if (raw is Timestamp) return raw.toDate();
+    if (raw is DateTime) return raw;
+    if (raw is String && raw.trim().isNotEmpty) {
+      final p = DateTime.tryParse(raw.trim());
+      if (p != null) return p;
+    }
+  }
+  return null;
+}
+
+String _appointmentCountdownLine(AppLocalizations l10n, DateTime planned) {
+  final today = _dateOnlyLocal(DateTime.now());
+  final p = _dateOnlyLocal(planned);
+  final diff = p.difference(today).inDays;
+  if (diff == 0) return l10n.appointmentsDueToday;
+  if (diff > 0) return l10n.appointmentsDueInDays(diff);
+  return l10n.appointmentsOverdueDaysAgo(-diff);
+}
+
+Color _statusBadgeColor(String status) {
+  switch (status.toLowerCase().trim()) {
+    case 'completed':
+    case 'done':
+      return kSuccess;
+    case 'cancelled':
+    case 'canceled':
+      return kError;
+    case 'overdue':
+    case 'missed':
+      return kError;
+    case 'postponed':
+      return kWarning;
+    case 'scheduled':
+    case 'upcoming':
+    default:
+      return kPrimaryBlue;
+  }
+}
+
+class AppointmentsPage extends ConsumerStatefulWidget {
   const AppointmentsPage({super.key});
 
   @override
-  State<AppointmentsPage> createState() => _AppointmentsPageState();
+  ConsumerState<AppointmentsPage> createState() => _AppointmentsPageState();
 }
 
-class _AppointmentsPageState extends State<AppointmentsPage> {
-  late DateTime _focusedDay;
-  late DateTime _selectedDay;
-  CalendarFormat _calendarFormat = CalendarFormat.month;
+class _AppointmentsPageState extends ConsumerState<AppointmentsPage> {
+  late final Future<
+      ({
+        Map<String, dynamic>? profile,
+        List<DocumentReference<Map<String, dynamic>>> refs,
+      })> _appointmentsBootstrapFuture;
+
+  String? _lastChildRefsKey;
+  bool _seedAttemptedForChild = false;
+  String? _seedAttemptedPath;
+  bool _seeding = false;
 
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _focusedDay = _dateOnlyLocal(now);
-    _selectedDay = _focusedDay;
+    _appointmentsBootstrapFuture = _bootstrapAppointmentsPageData();
   }
 
-  Map<DateTime, int> _eventCountsFromDocs(
-    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
-  ) {
-    final map = <DateTime, int>{};
-    for (final doc in docs) {
-      final planned = (doc.data()['planned_date'] as Timestamp?)?.toDate();
-      if (planned == null) continue;
-      final key = _dateOnlyLocal(planned);
-      map[key] = (map[key] ?? 0) + 1;
-    }
-    return map;
-  }
+  Future<void> _maybeSeedAppointments(
+    DocumentReference<Map<String, dynamic>> childRef,
+    int docCount,
+  ) async {
+    if (docCount > 0 || _seeding) return;
+    if (_seedAttemptedPath == childRef.path && _seedAttemptedForChild) return;
 
-  List<_AppointmentEntry> _entriesForDay(
-    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
-    DateTime day,
-  ) {
-    final target = _dateOnlyLocal(day);
-    final out = <_AppointmentEntry>[];
-    for (final doc in docs) {
-      final planned = (doc.data()['planned_date'] as Timestamp?)?.toDate();
-      if (planned == null) continue;
-      if (_dateOnlyLocal(planned) == target) {
-        out.add(_AppointmentEntry(doc: doc, day: target));
+    setState(() => _seeding = true);
+    try {
+      final snap = await childRef.get();
+      final birth = _readBirthDate(snap.data());
+      if (birth == null) {
+        return;
       }
+      await ensureAppointmentsSeededForChild(childRef);
+    } catch (_) {
+      // Firestore rules or network — avoid tight retry loop; user can reopen tab.
+    } finally {
+      if (mounted) setState(() => _seeding = false);
+      _seedAttemptedForChild = true;
+      _seedAttemptedPath = childRef.path;
     }
-    out.sort((a, b) {
-      final ta = (a.doc.data()['planned_date'] as Timestamp?)?.toDate();
-      final tb = (b.doc.data()['planned_date'] as Timestamp?)?.toDate();
-      if (ta == null && tb == null) return 0;
-      if (ta == null) return 1;
-      if (tb == null) return -1;
-      return ta.compareTo(tb);
-    });
-    return out;
+  }
+
+  void _ensureSelectedChildInList(List<DocumentReference<Map<String, dynamic>>> refs) {
+    if (refs.isEmpty) return;
+    final key = refs.map((r) => r.path).join('|');
+    if (_lastChildRefsKey == key) return;
+    _lastChildRefsKey = key;
+    _seedAttemptedForChild = false;
+    _seedAttemptedPath = null;
+
+    final selected = ref.read(selectedChildProvider);
+    final valid = selected != null && refs.any((r) => r.path == selected.path);
+    if (!valid) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.read(selectedChildProvider.notifier).select(refs.first);
+      });
+    }
   }
 
   Future<void> _openBookSheet({
@@ -103,185 +191,289 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
         child: _BookAppointmentSheet(
           childRefs: childRefs,
-          initialDate: _selectedDay,
+          initialDate: DateTime.now(),
         ),
       ),
     );
   }
 
+  Future<void> _addToCalendar({
+    required BuildContext context,
+    required String vaccineName,
+    required DateTime planned,
+    required String healthCenter,
+    required String childName,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    final start = _dateOnlyLocal(planned);
+    final end = DateTime(start.year, start.month, start.day, 23, 59);
+    final event = Event(
+      title: vaccineName,
+      description: '$healthCenter\n$childName',
+      location: healthCenter,
+      startDate: start,
+      endDate: end,
+      allDay: true,
+    );
+    try {
+      final ok = await Add2Calendar.addEvent2Cal(event);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(ok ? l10n.appointmentsCalendarAdded : l10n.appointmentsCalendarError)),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.appointmentsCalendarError)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final isSmall = width < 380;
-    final calFontSize = isSmall ? 13.0 : 14.0;
+    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context);
+    final selectedChild = ref.watch(selectedChildProvider);
 
     return Scaffold(
       backgroundColor: kPrimaryBackground,
-      appBar: AppBar(title: const Text('المواعيد')),
-      floatingActionButton: FutureBuilder<Map<String, dynamic>?>(
-        future: AuthService().getCurrentUserProfile(),
+      appBar: AppBar(title: Text(l10n.appointmentsTitle)),
+      floatingActionButton: FutureBuilder<
+          ({
+            Map<String, dynamic>? profile,
+            List<DocumentReference<Map<String, dynamic>>> refs,
+          })>(
+        future: _appointmentsBootstrapFuture,
         builder: (context, profileSnap) {
-          final refs = _extractChildRefs(profileSnap.data ?? {});
+          if (profileSnap.connectionState == ConnectionState.waiting) {
+            return const SizedBox.shrink();
+          }
+          if (profileSnap.hasError || profileSnap.data == null) {
+            return const SizedBox.shrink();
+          }
+          final refs = profileSnap.data!.refs;
           if (refs.isEmpty) return const SizedBox.shrink();
           return FloatingActionButton.extended(
             onPressed: () => _openBookSheet(childRefs: refs),
             icon: const Icon(Icons.add_rounded),
-            label: const Text('حجز موعد'),
+            label: Text(l10n.bookAppointment),
           );
         },
       ),
-      body: FutureBuilder<Map<String, dynamic>?>(
-        future: AuthService().getCurrentUserProfile(),
+      body: FutureBuilder<
+          ({
+            Map<String, dynamic>? profile,
+            List<DocumentReference<Map<String, dynamic>>> refs,
+          })>(
+        future: _appointmentsBootstrapFuture,
         builder: (context, profileSnapshot) {
-          final profile = profileSnapshot.data ?? {};
-          final refs = _extractChildRefs(profile);
+          if (profileSnapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (profileSnapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  l10n.homeLoadProfileError,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: kSecondaryText),
+                ),
+              ),
+            );
+          }
+          final data = profileSnapshot.data;
+          if (data == null) {
+            return Center(child: Text(l10n.noChildrenLinked));
+          }
+          final refs = data.refs;
           if (refs.isEmpty) {
-            return const Center(child: Text('لا يوجد أطفال مرتبطون بالحساب'));
+            return Center(child: Text(l10n.noChildrenLinked));
           }
 
-          final queryRefs = refs.length > 10 ? refs.sublist(0, 10) : refs;
+          _ensureSelectedChildInList(refs);
 
-          return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: FirebaseFirestore.instance
-                .collection('appointments')
-                .where('child_id', whereIn: queryRefs)
-                .snapshots(),
-            builder: (context, snap) {
-              if (snap.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              final docs = snap.data?.docs ?? [];
-              docs.sort((a, b) {
-                final da = (a.data()['planned_date'] as Timestamp?)?.toDate();
-                final db = (b.data()['planned_date'] as Timestamp?)?.toDate();
-                if (da == null && db == null) return 0;
-                if (da == null) return 1;
-                if (db == null) return -1;
-                return da.compareTo(db);
-              });
+          if (selectedChild == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
-              final eventCounts = _eventCountsFromDocs(docs);
-              final dayEntries = _entriesForDay(docs, _selectedDay);
+          return FutureBuilder<Map<String, String>>(
+            future: _loadChildLabels(refs, locale),
+            builder: (context, labelSnap) {
+              final labels = labelSnap.data ?? {};
 
-              return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (refs.length > 10)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: AppHintBanner(
-                        message:
-                            'يُعرض حالياً مواعيد أول 10 أطفال مرتبطين بالحساب (حد Firestore).',
-                        error: false,
-                      ),
-                    ),
-                  AppCardBox(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
-                    child: TableCalendar<Object>(
-                      firstDay: DateTime(2020, 1, 1),
-                      lastDay: DateTime(2035, 12, 31),
-                      focusedDay: _focusedDay,
-                      selectedDayPredicate: (d) => isSameDay(_selectedDay, d),
-                      calendarFormat: _calendarFormat,
-                      locale: 'ar',
-                      availableCalendarFormats: const {
-                        CalendarFormat.month: 'شهر',
-                        CalendarFormat.twoWeeks: 'أسبوعان',
-                        CalendarFormat.week: 'أسبوع',
-                      },
-                      startingDayOfWeek: StartingDayOfWeek.saturday,
-                      eventLoader: (day) {
-                        final n = eventCounts[_dateOnlyLocal(day)] ?? 0;
-                        if (n <= 0) return const [];
-                        return List<Object>.generate(n, (_) => Object());
-                      },
-                      onDaySelected: (selected, focused) {
-                        setState(() {
-                          _selectedDay = _dateOnlyLocal(selected);
-                          _focusedDay = _dateOnlyLocal(focused);
-                        });
-                      },
-                      onFormatChanged: (f) => setState(() => _calendarFormat = f),
-                      onPageChanged: (focused) {
-                        _focusedDay = _dateOnlyLocal(focused);
-                      },
-                      calendarStyle: CalendarStyle(
-                        outsideDaysVisible: false,
-                        weekendTextStyle: TextStyle(
-                          color: kPrimaryText,
-                          fontSize: calFontSize,
-                        ),
-                        defaultTextStyle: TextStyle(
-                          color: kPrimaryText,
-                          fontSize: calFontSize,
-                        ),
-                        selectedDecoration: BoxDecoration(
-                          color: kPrimaryBlue,
-                          shape: BoxShape.circle,
-                        ),
-                        selectedTextStyle: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        todayDecoration: BoxDecoration(
-                          color: kPrimaryBlue.withValues(alpha: 0.25),
-                          shape: BoxShape.circle,
-                        ),
-                        todayTextStyle: TextStyle(
-                          color: kPrimaryText,
-                          fontWeight: FontWeight.w800,
-                          fontSize: calFontSize,
-                        ),
-                        markersMaxCount: 3,
-                        markerDecoration: const BoxDecoration(
-                          color: kAccentPink,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      daysOfWeekStyle: DaysOfWeekStyle(
-                        weekdayStyle: TextStyle(color: kSecondaryText, fontSize: calFontSize - 1),
-                        weekendStyle: TextStyle(color: kSecondaryText, fontSize: calFontSize - 1),
-                      ),
-                      headerStyle: HeaderStyle(
-                        formatButtonVisible: true,
-                        titleCentered: true,
-                        titleTextStyle: TextStyle(
-                          color: kPrimaryText,
-                          fontSize: isSmall ? 15 : 17,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        leftChevronIcon: Icon(Icons.chevron_left_rounded, color: kPrimaryBlue, size: isSmall ? 26 : 30),
-                        rightChevronIcon: Icon(Icons.chevron_right_rounded, color: kPrimaryBlue, size: isSmall ? 26 : 30),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: AppCardBox(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      child: Row(
+                        children: [
+                          Icon(Icons.child_care_rounded, color: kPrimaryBlue.withValues(alpha: 0.9)),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              l10n.appointmentsSelectChild,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: kPrimaryText,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 2,
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<DocumentReference<Map<String, dynamic>>>(
+                                isExpanded: true,
+                                value: refs.any((r) => r.path == selectedChild.path)
+                                    ? selectedChild
+                                    : refs.first,
+                                items: refs
+                                    .map(
+                                      (r) => DropdownMenuItem(
+                                        value: r,
+                                        child: Text(
+                                          labels[r.path] ?? r.id,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (v) {
+                                  if (v != null) {
+                                    ref.read(selectedChildProvider.notifier).select(v);
+                                  }
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'مواعيد ${_selectedDay.year}/${_selectedDay.month}/${_selectedDay.day}',
-                    style: TextStyle(
-                      color: kPrimaryText,
-                      fontSize: isSmall ? 15 : 16,
-                      fontWeight: FontWeight.w700,
+                  Expanded(
+                    child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                      stream: FirebaseFirestore.instance
+                          .collection('appointments')
+                          .where(
+                            AppointmentFields.childId,
+                            isEqualTo: appointmentChildRefForFlutterFlow(selectedChild),
+                          )
+                          .snapshots(),
+                      builder: (context, snap) {
+                        if (snap.connectionState == ConnectionState.waiting) {
+                          return const Center(child: CircularProgressIndicator());
+                        }
+                        if (snap.hasError) {
+                          return Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                l10n.homeLoadProfileError,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: kSecondaryText, fontSize: 15),
+                              ),
+                            ),
+                          );
+                        }
+
+                        var docs = snap.data?.docs ?? [];
+                        docs = List.of(docs)
+                          ..sort((a, b) {
+                            final da =
+                                (a.data()[AppointmentFields.plannedDate] as Timestamp?)?.toDate();
+                            final db =
+                                (b.data()[AppointmentFields.plannedDate] as Timestamp?)?.toDate();
+                            if (da == null && db == null) return 0;
+                            if (da == null) return 1;
+                            if (db == null) return -1;
+                            return da.compareTo(db);
+                          });
+
+                        if (docs.isEmpty &&
+                            !_seeding &&
+                            !(_seedAttemptedForChild && _seedAttemptedPath == selectedChild.path)) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (!mounted) return;
+                            _maybeSeedAppointments(selectedChild, docs.length);
+                          });
+                        }
+
+                        if (docs.isEmpty) {
+                          final triedThisChild = _seedAttemptedForChild &&
+                              _seedAttemptedPath == selectedChild.path;
+                          // Avoid a blank frame: show loading/seeding until this child's seed attempt finished.
+                          if (_seeding || !triedThisChild) {
+                            return Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const CircularProgressIndicator(),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    l10n.appointmentsSeeding,
+                                    style: const TextStyle(color: kSecondaryText),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }
+                          return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                            future: selectedChild.get(),
+                            builder: (context, cSnap) {
+                              if (cSnap.connectionState == ConnectionState.waiting) {
+                                return const Center(child: CircularProgressIndicator());
+                              }
+                              final birth = _readBirthDate(cSnap.data?.data());
+                              if (birth == null) {
+                                return Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(24),
+                                    child: Text(
+                                      l10n.appointmentsSeedMissingBirth,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(color: kSecondaryText, fontSize: 15),
+                                    ),
+                                  ),
+                                );
+                              }
+                              return Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: Text(
+                                    l10n.noAppointmentsYet,
+                                    style: const TextStyle(color: kSecondaryText, fontSize: 15),
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+                        }
+
+                        return ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+                          itemCount: docs.length,
+                          separatorBuilder: (context, index) => const SizedBox(height: 12),
+                          itemBuilder: (context, i) {
+                            return _AppointmentDashboardCard(
+                              doc: docs[i],
+                              locale: locale,
+                              onAddToCalendar: (name, planned, center) => _addToCalendar(
+                                context: context,
+                                vaccineName: name,
+                                planned: planned,
+                                healthCenter: center,
+                                childName: labels[selectedChild.path] ?? selectedChild.id,
+                              ),
+                            );
+                          },
+                        );
+                      },
                     ),
-                    textAlign: TextAlign.right,
                   ),
-                  const SizedBox(height: 8),
-                  if (dayEntries.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 24),
-                      child: Text(
-                        'لا توجد مواعيد في هذا اليوم',
-                        style: TextStyle(color: kSecondaryText, fontSize: isSmall ? 14 : 15),
-                        textAlign: TextAlign.center,
-                      ),
-                    )
-                  else
-                    ...dayEntries.map(
-                      (e) => Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: _AppointmentTile(doc: e.doc),
-                      ),
-                    ),
                 ],
               );
             },
@@ -292,92 +484,268 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
   }
 }
 
-class _AppointmentTile extends StatelessWidget {
-  const _AppointmentTile({required this.doc});
+class _AppointmentDashboardCard extends StatelessWidget {
+  const _AppointmentDashboardCard({
+    required this.doc,
+    required this.locale,
+    required this.onAddToCalendar,
+  });
+
   final QueryDocumentSnapshot<Map<String, dynamic>> doc;
+  final Locale locale;
+  final void Function(String vaccineName, DateTime planned, String healthCenter) onAddToCalendar;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final data = doc.data();
-    final planned = (data['planned_date'] as Timestamp?)?.toDate();
-    final dateLabel = planned == null
-        ? 'غير محدد'
-        : '${planned.year}-${planned.month.toString().padLeft(2, '0')}-${planned.day.toString().padLeft(2, '0')}';
-    final status = (data['appointment_status'] as String?) ?? 'upcoming';
-    final vaccineField = data['vaccine_id'];
-    final childField = data['child_id'];
+    final planned = (data[AppointmentFields.plannedDate] as Timestamp?)?.toDate();
+    final statusRaw = (data[AppointmentFields.appointmentStatus] as String?) ?? 'upcoming';
+    final statusLabel = localizedAppointmentStatus(l10n, statusRaw);
+    final badgeColor = _statusBadgeColor(statusRaw);
+    final healthCenter = kAppointmentDefaultHealthCenterDisplay;
+    final locationUrl = kAppointmentDefaultLocationUrlDisplay;
+    final vaccineField = data[AppointmentFields.vaccineId];
+    final locStr = locale.toString();
+    final dateLine = planned == null
+        ? l10n.appointmentDateUnknown
+        : DateFormat.yMMMEd(locStr).format(_dateOnlyLocal(planned));
+    final countdown = planned == null ? '' : _appointmentCountdownLine(l10n, planned);
 
-    return AppCardBox(
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          const Icon(Icons.event_note_outlined, color: kPrimaryBlue),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Material(
+      elevation: 1,
+      shadowColor: Colors.black26,
+      borderRadius: BorderRadius.circular(20),
+      color: Colors.white,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FutureBuilder<String>(
-                  future: _resolveVaccineName(vaccineField),
-                  builder: (context, snap) => Text(
-                    snap.data ?? 'مطعوم',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                Expanded(
+                  child: FutureBuilder<String>(
+                    future: _resolveVaccineName(locale, vaccineField, l10n.vaccineDefaultName),
+                    builder: (context, snap) => Text(
+                      snap.data ?? l10n.vaccineDefaultName,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: kPrimaryText,
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 4),
-                FutureBuilder<String>(
-                  future: _resolveChildLabel(childField),
-                  builder: (context, snap) => Text(
-                    'الطفل: ${snap.data ?? '—'}',
-                    style: const TextStyle(color: kSecondaryText, fontSize: 13),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: badgeColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    statusLabel,
+                    style: TextStyle(
+                      color: badgeColor,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 11,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text('$dateLabel — الحالة: $status'),
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(Icons.event_rounded, size: 18, color: kPrimaryBlue.withValues(alpha: 0.85)),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    dateLine,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      color: kPrimaryText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (countdown.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: kPrimaryBlue.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  countdown,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: kPrimaryBlue,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+            AppCardBox(
+              padding: const EdgeInsets.all(12),
+              radius: 14,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.local_hospital_outlined, color: kPrimaryBlue.withValues(alpha: 0.9), size: 22),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.appointmentsHealthCenter,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: kSecondaryText,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    healthCenter,
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: () async {
+                        final uri = Uri.parse(locationUrl);
+                        final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        if (!context.mounted || ok) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l10n.couldNotOpenLink)),
+                        );
+                      },
+                      icon: const Icon(Icons.map_outlined, size: 18),
+                      label: Text(l10n.appointmentsViewLocation),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      FutureBuilder<String>(
+                        future: _resolveVaccineName(locale, vaccineField, l10n.vaccineDefaultName),
+                        builder: (context, nameSnap) {
+                          final vName = nameSnap.data ?? l10n.vaccineDefaultName;
+                          return OutlinedButton.icon(
+                            onPressed: planned == null
+                                ? null
+                                : () {
+                                    final p = planned;
+                                    onAddToCalendar(vName, p, healthCenter);
+                                  },
+                            icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                            label: Text(l10n.appointmentsAddToCalendar),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: null,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: kSecondaryText,
+                            disabledForegroundColor: kSecondaryText.withValues(alpha: 0.5),
+                            side: BorderSide(color: kPrimaryBlue.withValues(alpha: 0.3)),
+                          ),
+                          child: Text(l10n.appointmentsChangeCenter),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Tooltip(
+                  message: l10n.appointmentsDigitalPass,
+                  child: Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF5F5F5),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE0E0E0)),
+                    ),
+                    child: Icon(
+                      Icons.qr_code_2_rounded,
+                      size: 48,
+                      color: kPrimaryText.withValues(alpha: 0.35),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: Text(
+                l10n.appointmentsPreparationTitle,
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+              ),
+              children: [
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      l10n.appointmentsPreparationBody,
+                      style: const TextStyle(color: kSecondaryText, fontSize: 13, height: 1.35),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
+}
 
-  Future<String> _resolveVaccineName(dynamic vaccineField) async {
-    if (vaccineField is DocumentReference<Map<String, dynamic>>) {
-      final d = await vaccineField.get();
-      return (d.data()?['vaccine_name'] as String?) ?? 'مطعوم';
-    }
-    if (vaccineField is DocumentReference) {
-      final d = await FirebaseFirestore.instance.doc(vaccineField.path).get();
-      return (d.data()?['vaccine_name'] as String?) ?? 'مطعوم';
-    }
-    if (vaccineField is String && vaccineField.isNotEmpty) {
-      final d =
-          await FirebaseFirestore.instance.collection('vaccines_master').doc(vaccineField).get();
-      return (d.data()?['vaccine_name'] as String?) ?? 'مطعوم';
-    }
-    return 'مطعوم';
+Future<String> _resolveVaccineName(
+  Locale locale,
+  dynamic vaccineField,
+  String fallback,
+) async {
+  if (vaccineField is DocumentReference<Map<String, dynamic>>) {
+    final d = await vaccineField.get();
+    final m = d.data() ?? {};
+    return localizedVaccineName(locale, m, fallback);
   }
-
-  Future<String> _resolveChildLabel(dynamic childField) async {
-    if (childField is DocumentReference<Map<String, dynamic>>) {
-      final d = await childField.get();
-      final data = d.data();
-      final name = (data?['child_name'] as String?)?.trim();
-      if (name != null && name.isNotEmpty) return name;
-      final id = (data?['national_id'] as String?)?.trim();
-      if (id != null && id.isNotEmpty) return id;
-      return childField.id;
-    }
-    if (childField is DocumentReference) {
-      final d = await FirebaseFirestore.instance.doc(childField.path).get();
-      final data = d.data();
-      final name = (data?['child_name'] as String?)?.trim();
-      if (name != null && name.isNotEmpty) return name;
-      return childField.id;
-    }
-    return '—';
+  if (vaccineField is DocumentReference) {
+    final d = await FirebaseFirestore.instance.doc(vaccineField.path).get();
+    final m = d.data() ?? {};
+    return localizedVaccineName(locale, m, fallback);
   }
+  if (vaccineField is String && vaccineField.isNotEmpty) {
+    final d = await FirebaseFirestore.instance.collection('vaccines_master').doc(vaccineField).get();
+    final m = d.data() ?? {};
+    return localizedVaccineName(locale, m, fallback);
+  }
+  return fallback;
 }
 
 class _BookAppointmentSheet extends StatefulWidget {
@@ -396,6 +764,7 @@ class _BookAppointmentSheet extends StatefulWidget {
 class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
   late DateTime _pickedDate;
   late final Future<QuerySnapshot<Map<String, dynamic>>> _vaccinesFuture;
+  late final Future<Map<String, Set<String>>> _reservedFuture;
   DocumentReference<Map<String, dynamic>>? _selectedChild;
   DocumentReference<Map<String, dynamic>>? _selectedVaccineRef;
   String _selectedVaccineName = '';
@@ -407,8 +776,8 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
   void initState() {
     super.initState();
     _pickedDate = _dateOnlyLocal(widget.initialDate);
-    _vaccinesFuture =
-        FirebaseFirestore.instance.collection('vaccines_master').get();
+    _vaccinesFuture = FirebaseFirestore.instance.collection('vaccines_master').get();
+    _reservedFuture = _loadReservedVaccineIds(widget.childRefs);
     if (widget.childRefs.isNotEmpty) {
       _selectedChild = widget.childRefs.first;
     }
@@ -428,7 +797,7 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
       initialDate: _pickedDate.isBefore(first) ? first.add(const Duration(days: 1)) : _pickedDate,
       firstDate: first,
       lastDate: last,
-      locale: const Locale('ar', 'JO'),
+      locale: Localizations.localeOf(context),
     );
     if (d != null) setState(() => _pickedDate = _dateOnlyLocal(d));
   }
@@ -436,8 +805,15 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
   Future<void> _submit() async {
     final child = _selectedChild;
     final vaccine = _selectedVaccineRef;
+    final l10n = AppLocalizations.of(context)!;
     if (child == null || vaccine == null) {
-      setState(() => _error = 'يرجى اختيار الطفل والمطعوم.');
+      setState(() => _error = l10n.selectChildAndVaccineError);
+      return;
+    }
+    final reserved = await _reservedFuture;
+    final blocked = reserved[child.path] ?? {};
+    if (blocked.contains(vaccine.path)) {
+      setState(() => _error = l10n.appointmentsVaccineAlreadyBooked);
       return;
     }
     setState(() {
@@ -445,20 +821,22 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
       _error = null;
     });
     try {
-      // بداية اليوم بالتوقيت المحلي (بدون إزاحة UTC) لتطابق ما يختاره المستخدم في التقويم/المنتقي.
       final planned = DateTime(_pickedDate.year, _pickedDate.month, _pickedDate.day);
-      await FirebaseFirestore.instance.collection('appointments').add({
-        'child_id': child,
-        'vaccine_id': vaccine,
-        'planned_date': Timestamp.fromDate(planned),
-        'appointment_status': 'upcoming',
-      });
+      final ffChild = appointmentChildRefForFlutterFlow(child);
+      final vaccineRef = appointmentVaccineRef(vaccine.id);
+      final payload = Appointment(
+        childRef: ffChild,
+        vaccineRef: vaccineRef,
+        plannedDate: Timestamp.fromDate(planned),
+        appointmentStatus: 'upcoming',
+      ).toFirestore();
+      await FirebaseFirestore.instance.collection('appointments').add(payload);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) {
         setState(() {
           _saving = false;
-          _error = 'تعذر حفظ الموعد. حاول مجدداً.';
+          _error = l10n.saveAppointmentError;
         });
       }
     }
@@ -466,6 +844,7 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final bottom = MediaQuery.paddingOf(context).bottom;
 
     return DraggableScrollableSheet(
@@ -488,13 +867,13 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
-                'حجز موعد تطعيم',
+                l10n.bookVaccineAppointmentTitle,
                 style: TextStyle(
                   fontSize: MediaQuery.sizeOf(context).width < 380 ? 18 : 20,
                   fontWeight: FontWeight.w800,
                   color: kPrimaryText,
                 ),
-                textAlign: TextAlign.right,
+                textAlign: TextAlign.start,
               ),
             ),
             if (_error != null)
@@ -507,10 +886,10 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
                 controller: scrollController,
                 padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + bottom),
                 children: [
-                  Text('الطفل', style: TextStyle(color: kSecondaryText, fontWeight: FontWeight.w600)),
+                  Text(l10n.fieldChild, style: TextStyle(color: kSecondaryText, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
                   FutureBuilder<Map<String, String>>(
-                    future: _loadChildLabels(widget.childRefs),
+                    future: _loadChildLabels(widget.childRefs, Localizations.localeOf(ctx)),
                     builder: (context, snap) {
                       final labels = snap.data ?? {};
                       return Column(
@@ -524,7 +903,7 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
                               radius: 18,
                               child: ListTile(
                                 onTap: () => setState(() => _selectedChild = ref),
-                                title: Text(label, textAlign: TextAlign.right),
+                                title: Text(label, textAlign: TextAlign.start),
                                 trailing: Icon(
                                   sel ? Icons.check_circle_rounded : Icons.circle_outlined,
                                   color: sel ? kPrimaryBlue : kSecondaryText.withValues(alpha: 0.5),
@@ -537,13 +916,13 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
                     },
                   ),
                   const SizedBox(height: 18),
-                  Text('المطعوم', style: TextStyle(color: kSecondaryText, fontWeight: FontWeight.w600)),
+                  Text(l10n.fieldVaccine, style: TextStyle(color: kSecondaryText, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _searchVaccine,
-                    textAlign: TextAlign.right,
+                    textAlign: TextAlign.start,
                     decoration: InputDecoration(
-                      hintText: 'بحث باسم المطعوم',
+                      hintText: l10n.searchVaccineHint,
                       filled: true,
                       fillColor: Colors.white,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
@@ -555,64 +934,90 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
                     future: _vaccinesFuture,
                     builder: (context, vSnap) {
                       if (vSnap.connectionState == ConnectionState.waiting) {
-                        return const Center(child: Padding(
-                          padding: EdgeInsets.all(24),
-                          child: CircularProgressIndicator(),
-                        ));
+                        return const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(24),
+                            child: CircularProgressIndicator(),
+                          ),
+                        );
                       }
                       final q = _searchVaccine.text.trim().toLowerCase();
                       var docs = vSnap.data?.docs ?? [];
+                      final loc = Localizations.localeOf(context);
                       if (q.isNotEmpty) {
                         docs = docs.where((d) {
-                          final name = (d.data()['vaccine_name'] as String?)?.toLowerCase() ?? '';
-                          return name.contains(q) || d.id.toLowerCase().contains(q);
+                          final dd = d.data();
+                          final name = localizedVaccineName(loc, dd, d.id).toLowerCase();
+                          final nameEn = (dd['vaccine_name_en'] as String?)?.toLowerCase() ?? '';
+                          final nameAr = (dd['vaccine_name'] as String?)?.toLowerCase() ?? '';
+                          return name.contains(q) ||
+                              nameEn.contains(q) ||
+                              nameAr.contains(q) ||
+                              d.id.toLowerCase().contains(q);
                         }).toList();
                       }
-                      if (docs.isEmpty) {
-                        return const Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Text('لا توجد مطاعيم في القائمة', textAlign: TextAlign.center),
-                        );
-                      }
-                      return AppCardBox(
-                        padding: EdgeInsets.zero,
-                        radius: 18,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 260),
-                          child: ListView.builder(
-                            shrinkWrap: true,
-                            itemCount: docs.length,
-                            itemBuilder: (context, i) {
-                              final doc = docs[i];
-                              final name =
-                                  (doc.data()['vaccine_name'] as String?)?.trim().isNotEmpty == true
-                                      ? (doc.data()['vaccine_name'] as String).trim()
-                                      : doc.id;
-                              final ref = FirebaseFirestore.instance
-                                  .collection('vaccines_master')
-                                  .doc(doc.id);
-                              final sel = _selectedVaccineRef?.path == ref.path;
-                              return ListTile(
-                                onTap: () {
-                                  setState(() {
-                                    _selectedVaccineRef = ref;
-                                    _selectedVaccineName = name;
-                                  });
+                      return FutureBuilder<Map<String, Set<String>>>(
+                        future: _reservedFuture,
+                        builder: (context, resSnap) {
+                          final reserved = resSnap.data ?? {};
+                          final child = _selectedChild;
+                          final blocked = child == null ? <String>{} : (reserved[child.path] ?? {});
+                          docs = docs.where((d) {
+                            final path = d.reference.path;
+                            return !blocked.contains(path);
+                          }).toList();
+
+                          if (docs.isEmpty) {
+                            return Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Text(
+                                l10n.vaccinesListEmpty,
+                                textAlign: TextAlign.center,
+                              ),
+                            );
+                          }
+                          return AppCardBox(
+                            padding: EdgeInsets.zero,
+                            radius: 18,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxHeight: 260),
+                              child: ListView.builder(
+                                shrinkWrap: true,
+                                itemCount: docs.length,
+                                itemBuilder: (context, i) {
+                                  final doc = docs[i];
+                                  final name = localizedVaccineName(
+                                    loc,
+                                    doc.data(),
+                                    doc.id,
+                                  );
+                                  final vRef = FirebaseFirestore.instance
+                                      .collection('vaccines_master')
+                                      .doc(doc.id);
+                                  final sel = _selectedVaccineRef?.path == vRef.path;
+                                  return ListTile(
+                                    onTap: () {
+                                      setState(() {
+                                        _selectedVaccineRef = vRef;
+                                        _selectedVaccineName = name;
+                                      });
+                                    },
+                                    title: Text(name, textAlign: TextAlign.start),
+                                    trailing: Icon(
+                                      sel ? Icons.check_circle_rounded : Icons.circle_outlined,
+                                      color: sel ? kPrimaryBlue : kSecondaryText.withValues(alpha: 0.5),
+                                    ),
+                                  );
                                 },
-                                title: Text(name, textAlign: TextAlign.right),
-                                trailing: Icon(
-                                  sel ? Icons.check_circle_rounded : Icons.circle_outlined,
-                                  color: sel ? kPrimaryBlue : kSecondaryText.withValues(alpha: 0.5),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
+                              ),
+                            ),
+                          );
+                        },
                       );
                     },
                   ),
                   const SizedBox(height: 18),
-                  Text('التاريخ', style: TextStyle(color: kSecondaryText, fontWeight: FontWeight.w600)),
+                  Text(l10n.fieldDate, style: TextStyle(color: kSecondaryText, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
                   AppCardBox(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -620,12 +1025,12 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
                     child: ListTile(
                       title: Text(
                         '${_pickedDate.year}-${_pickedDate.month.toString().padLeft(2, '0')}-${_pickedDate.day.toString().padLeft(2, '0')}',
-                        textAlign: TextAlign.right,
+                        textAlign: TextAlign.start,
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       subtitle: _selectedVaccineName.isEmpty
                           ? null
-                          : Text('المطعوم: $_selectedVaccineName', textAlign: TextAlign.right),
+                          : Text(l10n.selectedVaccineLabel(_selectedVaccineName), textAlign: TextAlign.start),
                       trailing: IconButton(
                         icon: const Icon(Icons.calendar_month_rounded, color: kPrimaryBlue),
                         onPressed: _saving ? null : _pickDate,
@@ -647,7 +1052,7 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
                             width: 22,
                             child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                           )
-                        : const Text('تأكيد الحجز', style: TextStyle(fontWeight: FontWeight.w700)),
+                        : Text(l10n.confirmBooking, style: const TextStyle(fontWeight: FontWeight.w700)),
                   ),
                 ],
               ),
@@ -659,18 +1064,41 @@ class _BookAppointmentSheetState extends State<_BookAppointmentSheet> {
   }
 }
 
+Future<Map<String, Set<String>>> _loadReservedVaccineIds(
+  List<DocumentReference<Map<String, dynamic>>> childRefs,
+) async {
+  final map = <String, Set<String>>{};
+  for (final c in childRefs) {
+    final ffChild = appointmentChildRefForFlutterFlow(c);
+    final q = await FirebaseFirestore.instance
+        .collection('appointments')
+        .where(AppointmentFields.childId, isEqualTo: ffChild)
+        .get();
+    final set = <String>{};
+    for (final d in q.docs) {
+      final vid = d.data()[AppointmentFields.vaccineId];
+      if (vid is DocumentReference) {
+        set.add(vid.path);
+      }
+    }
+    map[c.path] = set;
+  }
+  return map;
+}
+
 Future<Map<String, String>> _loadChildLabels(
   List<DocumentReference<Map<String, dynamic>>> refs,
+  Locale locale,
 ) async {
   final map = <String, String>{};
   for (final ref in refs) {
     final d = await ref.get();
-    final data = d.data();
-    final name = (data?['child_name'] as String?)?.trim();
-    if (name != null && name.isNotEmpty) {
+    final data = d.data() ?? {};
+    final name = localizedChildName(locale, data, ref.id);
+    if (name != ref.id) {
       map[ref.path] = name;
     } else {
-      final nid = (data?['national_id'] as String?)?.trim();
+      final nid = (data['national_id'] as String?)?.trim();
       map[ref.path] = (nid != null && nid.isNotEmpty) ? nid : ref.id;
     }
   }

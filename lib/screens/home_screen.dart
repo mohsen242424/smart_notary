@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../auth/auth_service.dart';
+import '../l10n/app_localizations.dart';
+import '../l10n/bilingual_fields.dart';
 import 'login_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -42,110 +44,111 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     const Color primaryBlue = Color(0xFF7AAAD0);
+    final l10n = AppLocalizations.of(context)!;
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('الصفحة الرئيسية'),
-          centerTitle: true,
-          actions: [
-            IconButton(
-              tooltip: 'تسجيل الخروج',
-              onPressed: _logout,
-              icon: const Icon(Icons.logout_rounded),
-            ),
-          ],
-        ),
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(22),
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFF93B8D6), Color(0xFFF4B5B7)],
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 54,
-                              height: 54,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.white.withValues(alpha: 0.35),
-                              ),
-                              child: const Icon(
-                                Icons.shield_outlined,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                'أهلاً بك${_namePart()}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 20,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      _FakeCard(
-                        title: 'بطاقة تجريبية',
-                        subtitle:
-                            'هذه صفحة منزلية مؤقتة بعد تسجيل الدخول. سنبني المحتوى الحقيقي لاحقاً.',
-                        icon: Icons.dashboard_outlined,
-                      ),
-                      const SizedBox(height: 12),
-                      _FakeCard(
-                        title: 'تنبيه (وهمي)',
-                        subtitle: 'لا توجد مواعيد اليوم.',
-                        icon: Icons.notifications_none_rounded,
-                      ),
-                      const Spacer(),
-                      SizedBox(
-                        height: 54,
-                        child: FilledButton.icon(
-                          onPressed: _logout,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: primaryBlue,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                          ),
-                          icon: const Icon(Icons.logout_rounded),
-                          label: const Text(
-                            'تسجيل الخروج',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.navHome),
+        centerTitle: true,
+        actions: [
+          IconButton(
+            tooltip: l10n.logout,
+            onPressed: _logout,
+            icon: const Icon(Icons.logout_rounded),
           ),
+        ],
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(22),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF93B8D6), Color(0xFFF4B5B7)],
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 54,
+                            height: 54,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white.withValues(alpha: 0.35),
+                            ),
+                            child: const Icon(
+                              Icons.shield_outlined,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              _greetingLine(context, l10n),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 20,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _FakeCard(
+                      title: l10n.homeScreenDemoCardTitle,
+                      subtitle: l10n.homeScreenDemoCardSubtitle,
+                      icon: Icons.dashboard_outlined,
+                    ),
+                    const SizedBox(height: 12),
+                    _FakeCard(
+                      title: l10n.homeScreenMockAlertTitle,
+                      subtitle: l10n.homeScreenMockAlertSubtitle,
+                      icon: Icons.notifications_none_rounded,
+                    ),
+                    const Spacer(),
+                    SizedBox(
+                      height: 54,
+                      child: FilledButton.icon(
+                        onPressed: _logout,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: primaryBlue,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        icon: const Icon(Icons.logout_rounded),
+                        label: Text(
+                          l10n.logout,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
         ),
       ),
     );
   }
 
-  String _namePart() {
-    final displayName = (_profile?['display_name'] as String?)?.trim() ?? '';
-    if (displayName.isEmpty) return '';
-    return '، $displayName';
+  String _greetingLine(BuildContext context, AppLocalizations l10n) {
+    final displayName = localizedUserDisplayName(
+      Localizations.localeOf(context),
+      _profile ?? {},
+      '',
+    );
+    if (displayName.isEmpty) return l10n.homeWelcome;
+    return '${l10n.homeWelcome}, $displayName';
   }
 }
 

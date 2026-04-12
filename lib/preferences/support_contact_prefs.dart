@@ -1,42 +1,8 @@
-import 'package:shared_preferences/shared_preferences.dart';
-
-/// رقم الخط الساخن وواتساب (يُشتق من نفس الرقم) قابل للتعديل من التطبيق.
+/// رقم الخط الساخن وواتساب (ثابت من التطبيق).
 class SupportContactPrefs {
   SupportContactPrefs._();
 
-  static const String _keyHotline = 'support.hotline_display';
   static const String defaultHotlineDisplay = '0790000000';
-
-  static Future<String> getHotlineDisplay() async {
-    final p = await SharedPreferences.getInstance();
-    return p.getString(_keyHotline) ?? defaultHotlineDisplay;
-  }
-
-  static Future<void> setHotlineDisplay(String raw) async {
-    final normalized = normalizeForStorage(raw);
-    final p = await SharedPreferences.getInstance();
-    await p.setString(_keyHotline, normalized);
-  }
-
-  /// يبقي الأرقام فقط؛ إن فارغ يعيد الافتراضي.
-  static String normalizeForStorage(String raw) {
-    final digits = raw.replaceAll(RegExp(r'\D'), '');
-    if (digits.isEmpty) return defaultHotlineDisplay;
-    if (digits.startsWith('962') && digits.length >= 12) {
-      return '0${digits.substring(3)}';
-    }
-    if (digits.length == 9 && digits.startsWith('7')) {
-      return '0$digits';
-    }
-    if (digits.startsWith('0') && digits.length >= 9) {
-      return digits;
-    }
-    return digits.startsWith('0') ? digits : '0$digits';
-  }
-
-  /// عرض للواجهة (نفس المخزن بعد التطبيع).
-  static String displayFromStored(String stored) =>
-      stored.isEmpty ? defaultHotlineDisplay : stored;
 
   static Uri telUri(String displayOrStored) {
     final d = displayOrStored.replaceAll(RegExp(r'\D'), '');

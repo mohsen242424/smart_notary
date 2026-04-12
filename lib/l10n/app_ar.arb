@@ -1,0 +1,356 @@
+{
+  "@@locale": "ar",
+  "account": "الحساب",
+  "accountPersonalTitle": "الحساب الشخصي",
+  "accountSectionPersonalInfo": "المعلومات الشخصية",
+  "accountSectionSecurity": "الأمان",
+  "fieldName": "الاسم",
+  "fieldNationalId": "الرقم الوطني",
+  "fieldGender": "الجنس",
+  "fieldBloodType": "فصيلة الدم",
+  "fieldPhone": "رقم الهاتف",
+  "fieldLinkedChildrenCount": "عدد الأطفال المرتبطين",
+  "childrenCountLabel": "{count} أطفال",
+  "@childrenCountLabel": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "changePasswordTitle": "تغيير كلمة السر",
+  "changePasswordSubtitle": "تحديث كلمة المرور الخاصة بك",
+  "changePasswordCurrent": "كلمة المرور الحالية",
+  "changePasswordNew": "كلمة المرور الجديدة",
+  "changePasswordConfirm": "تأكيد كلمة المرور الجديدة",
+  "validateEnterCurrentPassword": "أدخل كلمة المرور الحالية",
+  "validateEnterNewPassword": "أدخل كلمة المرور الجديدة",
+  "validatePasswordMin6": "الحد الأدنى 6 أحرف",
+  "validateConfirmPassword": "أعد تأكيد كلمة المرور",
+  "validatePasswordsMismatch": "كلمتا المرور غير متطابقتين",
+  "errorChangePasswordGeneric": "حدث خطأ أثناء تغيير كلمة السر",
+  "saving": "جاري الحفظ...",
+  "savePassword": "حفظ كلمة المرور",
+  "editPhoneTitle": "تعديل رقم الهاتف",
+  "phoneHintExample": "مثال: 0791234567",
+  "validatePhoneDigits": "أدخل رقماً صحيحاً (لا يقل عن 9 أرقام)",
+  "errorSavePhone": "تعذر حفظ الرقم",
+  "save": "حفظ",
+  "notAvailable": "غير متوفر",
+  "userDefaultName": "المستخدم",
+  "letterDefaultAvatar": "م",
+  "settings": "الإعدادات",
+  "language": "اللغة",
+  "logout": "تسجيل الخروج",
+  "termsAndConditions": "الشروط والأحكام",
+  "privacyPolicy": "سياسة الخصوصية",
+  "aboutApp": "عن التطبيق",
+  "helpCenter": "مركز المساعدة",
+  "contactUs": "تواصل معنا",
+  "languageArabic": "العربية",
+  "languageEnglish": "English",
+  "appTitle": "مناعة",
+  "navHome": "الرئيسية",
+  "navAppointments": "المواعيد",
+  "navCertificate": "الشهادة",
+  "navTips": "نصائح",
+  "navAccount": "الحساب",
+
+  "authInvalidNationalIdOrPassword": "البريد المعتمد على الرقم الوطني أو كلمة المرور غير صحيحة",
+  "authInvalidNationalIdEmail": "الرقم الوطني غير صالح بعد التحويل إلى بريد",
+  "authUserDisabled": "تم تعطيل هذا الحساب",
+  "authNetworkFailed": "تحقق من الاتصال بالإنترنت",
+  "authTooManyRequests": "محاولات كثيرة، حاول لاحقاً",
+  "authNationalIdEmailInUse": "هذا الرقم الوطني (البريد) مسجل مسبقاً",
+  "authWeakPassword": "كلمة المرور ضعيفة",
+  "authSignInUnknown": "تعذر تسجيل الدخول، حاول مرة أخرى ({code})",
+  "@authSignInUnknown": {
+    "placeholders": {"code": {"type": "String"}}
+  },
+  "authNationalIdRequired": "الرجاء إدخال الرقم الوطني",
+  "authPasswordTooShort": "كلمة المرور يجب أن تكون 6 أحرف أو أكثر",
+  "authNationalIdAlreadyRegistered": "هذا الرقم الوطني مسجل مسبقاً",
+  "authSignUpFailed": "تعذر إنشاء الحساب",
+  "authSignInCompleteFailed": "تعذر إكمال تسجيل الدخول",
+  "authNoUserProfileInDatabase": "لا يوجد ملف مستخدم مرتبط بهذا الحساب في قاعدة البيانات",
+  "authNoSignedInUser": "لا يوجد مستخدم مسجل حالياً",
+  "authPhoneRequired": "أدخل رقم الهاتف",
+  "authPhoneTooShort": "رقم الهاتف قصير جداً",
+  "authUserDocumentNotFound": "تعذر العثور على ملف المستخدم",
+  "authSavePhoneFailed": "تعذر حفظ الرقم ({code})",
+  "@authSavePhoneFailed": {
+    "placeholders": {"code": {"type": "String"}}
+  },
+  "authNewPasswordTooShort": "كلمة المرور الجديدة يجب أن تكون 6 أحرف أو أكثر",
+  "authWrongCurrentPassword": "كلمة المرور الحالية غير صحيحة",
+  "authRequiresRecentLogin": "انتهت صلاحية الجلسة، سجّل الدخول مجدداً ثم أعد المحاولة",
+  "authChangePasswordUnknown": "تعذر تغيير كلمة المرور، حاول مرة أخرى ({code})",
+  "@authChangePasswordUnknown": {
+    "placeholders": {"code": {"type": "String"}}
+  },
+
+  "loginTitle": "تسجيل الدخول",
+  "loginNationalIdLabel": "الرقم الوطني",
+  "loginPasswordLabel": "كلمة المرور",
+  "validateEnterNationalId": "أدخل الرقم الوطني",
+  "validateNationalIdShort": "رقم وطني غير صحيح",
+  "validateEnterPassword": "أدخل كلمة المرور",
+  "loginSubmitting": "جاري الدخول...",
+  "loginButton": "تسجيل الدخول",
+  "loginNoAccount": "ليس لديك حساب؟",
+  "loginCreateAccount": "إنشاء حساب",
+  "unexpectedError": "حدث خطأ غير متوقع، حاول مرة أخرى",
+
+  "signupTitle": "إنشاء حساب",
+  "signupDisplayNameOptional": "الاسم (اختياري)",
+  "signupConfirmPassword": "تأكيد كلمة المرور",
+  "validateReenterPassword": "أعد إدخال كلمة المرور",
+  "signupSubmitting": "جاري إنشاء الحساب...",
+  "signupButton": "إنشاء حساب",
+  "signupHaveAccount": "لديك حساب؟ تسجيل الدخول",
+
+  "startNavHelp": "المساعدة",
+  "startNavEntry": "الدخول",
+  "startNavCenters": "المراكز الصحية",
+  "startDbConnecting": "جاري الاتصال بقاعدة البيانات...",
+  "startDbError": "حدث خطأ في الاتصال بقاعدة البيانات",
+  "startDbNoData": "لا توجد بيانات حتى الآن",
+  "startDbConnected": "متصل بقاعدة البيانات - السجلات: {count}",
+  "@startDbConnected": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "startSignupTypo": "انشاء حساب",
+
+  "certificateTitle": "الشهادة",
+  "pleaseSignIn": "يرجى تسجيل الدخول",
+  "noChildrenLinked": "لا يوجد أطفال مرتبطون بهذا الحساب",
+  "childFallbackName": "طفل",
+  "viewVaccineCertificates": "عرض شهادات التطعيم",
+
+  "homeLoadProfileError": "تعذر تحميل الملف الشخصي",
+  "homeFamilyChildren": "أطفال العائلة",
+  "homeWelcome": "مرحباً",
+  "homeQuickHealthTips": "نصائح صحية",
+  "homeQuickVaccineCert": "شهادة التطعيم",
+  "homeQuickBookAppointment": "حجز موعد",
+  "homeNoUpcomingVaccine": "لا يوجد موعد تطعيم قادم",
+  "homeReminderDaysLeft": "تبقى {days} على موعد تطعيم {name}",
+  "@homeReminderDaysLeft": {
+    "placeholders": {
+      "days": {"type": "String"},
+      "name": {"type": "String"}
+    }
+  },
+  "homeReminderToday": "موعد تطعيم {name} اليوم",
+  "@homeReminderToday": {
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "homeReminderOverdue": "موعد تطعيم {name} متأخر {late}",
+  "@homeReminderOverdue": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "late": {"type": "String"}
+    }
+  },
+  "homeOneDay": "يوم واحد",
+  "homeStatusOverdue": "متأخر",
+  "homeStatusUpcoming": "قادم",
+  "homeStatusNone": "لا يوجد",
+  "homeNextVaccine": "التطعيم القادم",
+  "homeNoUpcomingApptShort": "لا يوجد موعد قادم",
+  "homeScreenDemoCardTitle": "بطاقة تجريبية",
+  "homeScreenDemoCardSubtitle": "هذه صفحة منزلية مؤقتة بعد تسجيل الدخول. سنبني المحتوى الحقيقي لاحقاً.",
+  "homeScreenMockAlertTitle": "تنبيه (وهمي)",
+  "homeScreenMockAlertSubtitle": "لا توجد مواعيد اليوم.",
+  "vaccineDefaultName": "مطعوم",
+  "ageUnknown": "العمر غير متوفر",
+  "ageOneMonth": "شهر واحد",
+  "ageOneYear": "سنة واحدة",
+  "dateNone": "لا يوجد",
+  "cancel": "إلغاء",
+  "close": "إغلاق",
+  "retry": "إعادة المحاولة",
+  "bookAppointment": "حجز موعد",
+  "childLabel": "الطفل",
+
+  "calendarMonth": "شهر",
+  "calendarTwoWeeks": "أسبوعان",
+  "calendarWeek": "أسبوع",
+  "appointmentsTitle": "المواعيد",
+  "appointmentsFirestoreLimitHint": "يُعرض حالياً مواعيد أول 10 أطفال مرتبطين بالحساب (حد Firestore).",
+  "appointmentsDayHeader": "مواعيد {y}/{m}/{d}",
+  "@appointmentsDayHeader": {
+    "placeholders": {
+      "y": {"type": "int"},
+      "m": {"type": "int"},
+      "d": {"type": "int"}
+    }
+  },
+  "appointmentsNoneThisDay": "لا توجد مواعيد في هذا اليوم",
+  "appointmentDateUnknown": "غير محدد",
+  "appointmentStatusRaw": "{date} — الحالة: {status}",
+  "@appointmentStatusRaw": {
+    "placeholders": {
+      "date": {"type": "String"},
+      "status": {"type": "String"}
+    }
+  },
+  "appointmentChildPrefix": "الطفل: {name}",
+  "@appointmentChildPrefix": {
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "vaccinesListEmpty": "لا توجد مطاعيم في القائمة",
+  "fieldChild": "الطفل",
+  "fieldVaccine": "المطعوم",
+  "searchVaccineHint": "بحث باسم المطعوم",
+  "fieldDate": "التاريخ",
+  "selectedVaccineLabel": "المطعوم: {name}",
+  "@selectedVaccineLabel": {
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "confirmBooking": "تأكيد الحجز",
+  "bookVaccineAppointmentTitle": "حجز موعد تطعيم",
+  "selectChildAndVaccineError": "يرجى اختيار الطفل والمطعوم.",
+  "saveAppointmentError": "تعذر حفظ الموعد. حاول مجدداً.",
+
+  "childDetailTabVaccines": "التطعيمات",
+  "childDetailTabCertificates": "الشهادات",
+  "childDetailTabAppointments": "المواعيد",
+  "birthDateMissing": "تاريخ الميلاد غير متوفر",
+  "birthDateRequiredHint": "يجب إضافة تاريخ الميلاد لحساب جدول التطعيم",
+  "errorLoadingSchedule": "حدث خطأ أثناء تحميل جدول التطعيم",
+  "noVaccinesRegistered": "لا توجد تطعيمات مسجلة",
+  "groupOverdue": "متأخرة",
+  "groupUpcoming": "قادمة",
+  "groupCompleted": "مكتملة",
+  "statCompleted": "مكتملة",
+  "statOverdue": "متأخرة",
+  "statUpcoming": "قادمة",
+  "vaccineStatusTaken": "مأخوذ",
+  "vaccineStatusOverdue": "متأخر",
+  "vaccineStatusUpcoming": "قادم",
+  "monthTarget": "الشهر {n}",
+  "@monthTarget": {
+    "placeholders": {"n": {"type": "int"}}
+  },
+  "reportDelay": "إبلاغ عن التأخير",
+  "postponeAppointment": "تأجيل الموعد",
+  "vaccineScheduleDatePrefix": "موعد المطعوم: ",
+  "vaccineCountdownPrefix": "باقي: ",
+  "vaccineCountdownOverduePrefix": "متأخر بـ: ",
+  "vaccineCountdownCompleted": "مكتمل",
+  "vaccineCountdownDueToday": "اليوم",
+  "vaccineUnitYearOne": "سنة واحدة",
+  "vaccineUnitYears": "{count} سنة",
+  "@vaccineUnitYears": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "vaccineUnitMonthOne": "شهر واحد",
+  "vaccineUnitMonths": "{count} شهراً",
+  "@vaccineUnitMonths": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "vaccineUnitDayOne": "يوم واحد",
+  "vaccineUnitDays": "{count} يوماً",
+  "@vaccineUnitDays": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "vaccineBookDifferentAppointment": "حجز موعد مختلف",
+  "vaccineDateGivenPrefix": "تاريخ الإعطاء: ",
+  "noAppointmentsYet": "لا توجد مواعيد حالياً",
+  "apptStatusCompleted": "مكتمل",
+  "apptStatusCancelled": "ملغى",
+  "apptStatusOverdue": "متأخر",
+  "apptStatusPostponed": "مؤجل",
+  "apptStatusUpcoming": "قادم",
+  "apptStatusScheduled": "مجدول",
+  "apptStatusMissed": "فائت",
+  "appointmentsSelectChild": "اختر الطفل",
+  "appointmentsSeedMissingBirth": "أضف تاريخ ميلاد الطفل في ملفه لإنشاء جدول مواعيد التطعيم.",
+  "appointmentsSeeding": "جاري تجهيز الجدول…",
+  "appointmentsHealthCenter": "المركز الصحي",
+  "appointmentsViewLocation": "عرض الموقع",
+  "appointmentsPreparationTitle": "قبل الزيارة",
+  "appointmentsPreparationBody": "لا تنسَ الهوية الطبية ودفتر التطعيم. إذا كان لدى الطفل حرارة، تواصل مع المركز أولاً.",
+  "appointmentsAddToCalendar": "إضافة للتقويم",
+  "appointmentsChangeCenter": "تغيير المركز",
+  "appointmentsDueToday": "موعد اليوم",
+  "appointmentsDueInDays": "باقي {days} أيام",
+  "@appointmentsDueInDays": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "appointmentsOverdueDaysAgo": "متأخر {days} يوماً",
+  "@appointmentsOverdueDaysAgo": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "appointmentsCalendarAdded": "تمت الإضافة للتقويم",
+  "appointmentsCalendarError": "تعذرت الإضافة للتقويم",
+  "appointmentsVaccineAlreadyBooked": "هذا المطعوم له موعد مسبقاً لهذا الطفل.",
+  "appointmentsDigitalPass": "تذكرة رقمية",
+  "apptDateLabel": "تاريخ الموعد",
+  "genderMale": "ذكر",
+  "genderFemale": "أنثى",
+  "ageUnderOneMonth": "أقل من شهر",
+  "commonCompleted": "مكتمل",
+
+  "certGraduationTitle": "شهادة التطعيم",
+  "certAwaitingCompletion": "في انتظار اكتمال التطعيمات",
+  "certNoQrYet": "لا يوجد رمز QR بعد",
+  "certQrHint": "سيظهر الرمز بعد اكتمال التطعيمات",
+  "certDoseDate": "تاريخ الجرعة: {date}",
+  "@certDoseDate": {
+    "placeholders": {"date": {"type": "String"}}
+  },
+
+  "accountTypeTitle": "اختر نوع الحساب",
+  "accountTypeSubtitle": "اختر النوع الأنسب لك قبل إنشاء الحساب",
+  "accountTypeFooterNote": "يمكنك لاحقاً توسيع التطبيق لأنواع أخرى من الحسابات.",
+  "accountTypeParentTitle": "الأم والطفل",
+  "accountTypeParentDesc": "متابعة سجل المطاعيم الوطني، مراقبة مراحل النمو، وتلقي تنبيهات بمواعيد الجرعات القادمة لأطفالك.",
+  "accountTypeSchoolsTitle": "المدارس",
+  "accountTypeSchoolsDesc": "إدارة الشهادات الصحية المدرسية، توثيق الفحوصات الدورية للطلبة، والتأكد من استكمال مطاعيم الصف الأول والعاشر.",
+  "accountTypeUniTitle": "الجامعات",
+  "accountTypeUniDesc": "الحصول على شهادة الخلو من الأمراض السارية لغايات التسجيل، ومتابعة الملف الطبي للطلبة داخل العيادات الجامعية.",
+  "comingSoon": "قريباً",
+  "optionComingSoonSnackbar": "سيتوفر هذا الخيار قريباً",
+  "continueLabel": "المتابعة",
+
+  "couldNotOpenLink": "تعذر فتح الرابط",
+  "faqTitle": "الأسئلة الشائعة",
+  "helpSupportTitle": "المساعدة والتواصل",
+  "helpSupportIntro": "يسعدنا تواصلك معنا عبر الخط الساخن أو قنوات التواصل الاجتماعي.",
+  "labelHotline": "الخط الساخن",
+  "labelWhatsapp": "واتساب",
+  "labelInstagram": "إنستغرام",
+  "labelFacebook": "فيسبوك",
+
+  "healthCentersTitle": "المراكز الصحية",
+  "healthLocationServicesOff": "خدمة الموقع غير مفعّلة على الجهاز. يمكنك استخدام الخريطة والتمرير يدوياً.",
+  "healthLocationDenied": "لم يُمنح إذن الموقع. الخريطة تظهر عمان؛ يمكنك تفعيل الموقع من إعدادات التطبيق لإظهار موقعك.",
+  "healthGuideTitle": "دليل تطعيم الأطفال في المراكز الصحية",
+  "healthGuideIntro": "هذه المعلومات مخصصة لقسم «الأمومة والطفولة» داخل المراكز الصحية، وهو القسم المسؤول عن المطاعيم.",
+
+  "helpPageTitle": "المساعدة",
+  "helpWelcomeTitle": "مرحباً بك في تطبيق مناعة",
+  "helpWelcomeBody": "هنا تجد إجابات سريعة عن الاستخدام. يمكنك تحديث هذه النصوص لاحقاً من دون تغيير هيكل الصفحة.",
+  "helpLoginCardTitle": "تسجيل الدخول وإنشاء حساب",
+  "helpLoginCardBody": "استخدم الرقم الوطني وكلمة المرور في شاشة الدخول. إن لم يكن لديك حساب، اختر «إنشاء حساب» واتبع الخطوات.",
+  "helpChildrenCardTitle": "الأطفال والمواعيد",
+  "helpChildrenCardBody": "بعد تسجيل الدخول يمكنك متابعة أطفالك، حجز مواعيد التطعيم، وعرض الشهادات من التبويبات السفلية.",
+  "helpMapCardTitle": "المراكز الصحية",
+  "helpMapCardBody": "من تبويب «المراكز الصحية» في شريط البداية يمكنك الاطلاع على خريطة عمان ومعلومات مفيدة عن التطعيم في المراكز.",
+  "helpSupportCardTitle": "تحتاج دعماً؟",
+  "helpSupportCardBody": "للمسائل التقنية أو البيانات الطبية، تواصل مع الجهة المختصة أو المركز الصحي المعني.",
+
+  "tipsPageTitle": "نصائح",
+  "tipsHeroTitle": "دليل الوالدين لمطاعيم الطفل في الأردن",
+  "tipsHeroSubtitle": "معلومات عامة وموثوقة؛ استشر دائماً الطاقم الطبي عند الشك."
+}

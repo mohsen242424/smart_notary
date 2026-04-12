@@ -8,11 +8,7 @@ ThemeData buildManaaTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: kPrimaryBlue,
     brightness: Brightness.light,
-  ).copyWith(
-    primary: kPrimaryBlue,
-    surface: Colors.white,
-    error: kError,
-  );
+  ).copyWith(primary: kPrimaryBlue, surface: Colors.white, error: kError);
 
   return ThemeData(
     useMaterial3: true,
@@ -20,20 +16,11 @@ ThemeData buildManaaTheme() {
     scaffoldBackgroundColor: kPrimaryBackground,
     fontFamily: 'Roboto',
     textTheme: const TextTheme(
-      titleLarge: TextStyle(
-        color: kPrimaryText,
-        fontWeight: FontWeight.w800,
-      ),
-      titleMedium: TextStyle(
-        color: kPrimaryText,
-        fontWeight: FontWeight.w700,
-      ),
+      titleLarge: TextStyle(color: kPrimaryText, fontWeight: FontWeight.w800),
+      titleMedium: TextStyle(color: kPrimaryText, fontWeight: FontWeight.w700),
       bodyLarge: TextStyle(color: kPrimaryText),
       bodyMedium: TextStyle(color: kSecondaryText),
-      labelLarge: TextStyle(
-        color: Colors.white,
-        fontWeight: FontWeight.w700,
-      ),
+      labelLarge: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
     ),
     appBarTheme: const AppBarTheme(
       backgroundColor: kPrimaryBackground,
@@ -146,7 +133,8 @@ ThemeData buildManaaTheme() {
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected) ? kPrimaryBlue : Colors.white,
+        (states) =>
+            states.contains(WidgetState.selected) ? kPrimaryBlue : Colors.white,
       ),
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
@@ -157,4 +145,3 @@ ThemeData buildManaaTheme() {
     dividerColor: const Color(0xFFE7ECF3),
   );
 }
-

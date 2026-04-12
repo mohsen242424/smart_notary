@@ -1,21 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../l10n/app_localizations.dart';
+import '../models/appointment.dart';
+import '../l10n/bilingual_fields.dart';
+import '../l10n/format_helpers.dart';
+import '../l10n/vaccine_countdown.dart';
+import '../providers/settings_providers.dart';
 import '../theme/brand_colors.dart';
+import '../widgets/child_certificates_panel.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TOP-LEVEL HELPERS
 // ─────────────────────────────────────────────────────────────────────────────
-
-String _formatDateAr(DateTime? date) {
-  if (date == null) return '-';
-  const months = <int, String>{
-    1: 'يناير', 2: 'فبراير', 3: 'مارس',  4: 'أبريل',
-    5: 'مايو',  6: 'يونيو',  7: 'يوليو', 8: 'أغسطس',
-    9: 'سبتمبر', 10: 'أكتوبر', 11: 'نوفمبر', 12: 'ديسمبر',
-  };
-  return '${date.day} ${months[date.month] ?? ''} ${date.year}';
-}
 
 String? _extractId(dynamic field) {
   if (field is DocumentReference) return field.id;
@@ -28,26 +26,25 @@ String? _extractId(dynamic field) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _VaccineItem {
-  const _VaccineItem({
+  _VaccineItem({
     required this.vaccineId,
-    required this.vaccineName,
+    required this.vaccineFields,
     required this.targetMonth,
     required this.dueDate,
     required this.status,
-    this.description,
     this.actualDate,
     this.appointmentDocId,
     this.plannedTs,
   });
 
   final String vaccineId;
-  final String vaccineName;
+  /// Subset of `vaccines_master` fields for [localizedVaccineName] / [localizedVaccineDescription].
+  final Map<String, dynamic> vaccineFields;
   final int targetMonth;
   final DateTime dueDate;
 
   /// 'taken' | 'completed' | 'overdue' | 'upcoming' | 'scheduled' | 'postponed'
   final String status;
-  final String? description;
   final DateTime? actualDate;
   final String? appointmentDocId;
   final Timestamp? plannedTs;
@@ -64,13 +61,13 @@ class ChildDetailPage extends StatefulWidget {
   const ChildDetailPage({
     super.key,
     required this.childRef,
-    this.fallbackChildName = 'طفل',
-    this.fallbackNationalId = 'غير متوفر',
+    this.fallbackChildName,
+    this.fallbackNationalId,
   });
 
   final DocumentReference<Map<String, dynamic>> childRef;
-  final String fallbackChildName;
-  final String fallbackNationalId;
+  final String? fallbackChildName;
+  final String? fallbackNationalId;
 
   @override
   State<ChildDetailPage> createState() => _ChildDetailPageState();
@@ -115,35 +112,23 @@ class _ChildDetailPageState extends State<ChildDetailPage>
     return null;
   }
 
-  static String _ageLabel(DateTime? bd) {
-    if (bd == null) return 'غير متوفر';
-    final now = DateTime.now();
-    var y = now.year - bd.year;
-    var m = now.month - bd.month;
-    if (now.day < bd.day) m--;
-    if (m < 0) { y--; m += 12; }
-    if (y <= 0) {
-      if (m <= 1) return 'أقل من شهر';
-      return '$m ${m <= 10 ? 'أشهر' : 'شهراً'}';
-    }
-    if (m == 0) return y == 1 ? 'سنة واحدة' : '$y ${y <= 10 ? 'سنوات' : 'سنة'}';
-    final yText = y == 1 ? 'سنة' : '$y سنوات';
-    final mText = m == 1 ? 'شهر' : '$m أشهر';
-    return '$yText و $mText';
-  }
-
   // ── Build ─────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final fbChild = widget.fallbackChildName ?? l10n.childFallbackName;
+    final fbNid = widget.fallbackNationalId ?? l10n.notAvailable;
+
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: widget.childRef.snapshots(),
       builder: (context, snap) {
         final d           = snap.data?.data() ?? {};
-        final childName   = _field(d, ['child_name', 'name', 'display_name'], widget.fallbackChildName);
-        final nationalId  = _field(d, ['child_national_id', 'national_id'], widget.fallbackNationalId);
+        final locale      = Localizations.localeOf(context);
+        final childName   = localizedChildName(locale, d, fbChild);
+        final nationalId  = _field(d, ['child_national_id', 'national_id'], fbNid);
         final gender      = (d['child_gender'] as String?)?.trim() ?? '';
-        final bloodType   = (d['blood_type'] as String?)?.trim() ?? '';
+        final bloodType   = localizedBloodType(locale, d);
         final birthDate   = _readDate(d);
 
         return Scaffold(
@@ -155,7 +140,7 @@ class _ChildDetailPageState extends State<ChildDetailPage>
                 nationalId: nationalId,
                 gender:     gender,
                 bloodType:  bloodType,
-                ageLabel:   _ageLabel(birthDate),
+                ageLabel:   formatChildAge(context, birthDate),
                 tabs:       _tabs,
                 onBack:     () => Navigator.of(context).pop(),
               ),
@@ -163,7 +148,10 @@ class _ChildDetailPageState extends State<ChildDetailPage>
                 child: TabBarView(
                   controller: _tabs,
                   children: [
-                    _VaccinesTab(childRef: widget.childRef, birthDate: birthDate),
+                    _VaccinesTab(
+                      childRef: widget.childRef,
+                      birthDate: birthDate,
+                    ),
                     _CertificatesTab(childRef: widget.childRef),
                     _AppointmentsTab(childRef: widget.childRef),
                   ],
@@ -196,11 +184,9 @@ class _ProfileHeader extends StatelessWidget {
   final TabController tabs;
   final VoidCallback onBack;
 
-  bool get _isMale   => gender == 'ذكر';
-  bool get _isFemale => gender == 'انثى' || gender == 'أنثى';
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final top = MediaQuery.of(context).padding.top;
 
     return Container(
@@ -250,16 +236,30 @@ class _ProfileHeader extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Row(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.badge_outlined, color: Colors.white70, size: 14),
-                          const SizedBox(width: 5),
-                          Flexible(
-                            child: Text(
-                              nationalId,
-                              style: const TextStyle(color: Colors.white70, fontSize: 13),
-                              overflow: TextOverflow.ellipsis,
+                          Text(
+                            l10n.fieldNationalId,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.65),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
                             ),
+                          ),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              const Icon(Icons.badge_outlined, color: Colors.white70, size: 14),
+                              const SizedBox(width: 5),
+                              Flexible(
+                                child: Text(
+                                  nationalId,
+                                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -270,27 +270,39 @@ class _ProfileHeader extends StatelessWidget {
                         runSpacing: 6,
                         children: [
                           if (bloodType.isNotEmpty)
-                            _InfoChip(
-                              icon: Icons.bloodtype_outlined,
-                              label: bloodType,
-                              iconColor: const Color(0xFFFF8A80),
+                            Tooltip(
+                              message: l10n.fieldBloodType,
+                              child: _InfoChip(
+                                icon: Icons.bloodtype_outlined,
+                                label: bloodType,
+                                iconColor: const Color(0xFFFF8A80),
+                              ),
                             ),
                           _InfoChip(
                             icon: Icons.cake_outlined,
                             label: ageLabel,
                             iconColor: Colors.white70,
                           ),
-                          if (_isMale)
+                          if (isMaleGender(gender))
                             _InfoChip(
                               icon: Icons.boy_rounded,
-                              label: 'ذكر',
+                              label: l10n.genderMale,
                               iconColor: const Color(0xFF90CAF9),
                             )
-                          else if (_isFemale)
+                          else if (isFemaleGender(gender))
                             _InfoChip(
                               icon: Icons.girl_rounded,
-                              label: 'أنثى',
+                              label: l10n.genderFemale,
                               iconColor: const Color(0xFFF48FB1),
+                            )
+                          else if (gender.isNotEmpty)
+                            Tooltip(
+                              message: l10n.fieldGender,
+                              child: _InfoChip(
+                                icon: Icons.person_outline_rounded,
+                                label: localizedGenderLabel(l10n, gender),
+                                iconColor: Colors.white70,
+                              ),
                             ),
                         ],
                       ),
@@ -313,9 +325,9 @@ class _ProfileHeader extends StatelessWidget {
                     ),
                   ),
                   child: Icon(
-                    _isMale
+                    isMaleGender(gender)
                         ? Icons.boy_rounded
-                        : _isFemale
+                        : isFemaleGender(gender)
                             ? Icons.girl_rounded
                             : Icons.child_care_rounded,
                     color: Colors.white,
@@ -335,17 +347,38 @@ class _ProfileHeader extends StatelessWidget {
             ),
             child: TabBar(
               controller: tabs,
+              indicatorSize: TabBarIndicatorSize.tab,
+              indicatorPadding: const EdgeInsets.symmetric(
+                horizontal: 5,
+                vertical: 4,
+              ),
+              labelPadding: EdgeInsets.zero,
+              labelStyle: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+              unselectedLabelStyle: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
               labelColor: const Color(0xFF2E86DE),
-              unselectedLabelColor: Colors.white70,
+              unselectedLabelColor: Colors.white.withValues(alpha: 0.88),
               dividerColor: Colors.transparent,
               indicator: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
-              tabs: const [
-                Tab(text: 'التطعيمات'),
-                Tab(text: 'الشهادات'),
-                Tab(text: 'المواعيد'),
+              tabs: [
+                Tab(text: l10n.childDetailTabVaccines),
+                Tab(text: l10n.childDetailTabCertificates),
+                Tab(text: l10n.childDetailTabAppointments),
               ],
             ),
           ),
@@ -397,15 +430,50 @@ class _InfoChip extends StatelessWidget {
 // VACCINES TAB — schedule-driven logic
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _VaccinesTab extends StatelessWidget {
-  const _VaccinesTab({required this.childRef, required this.birthDate});
+class _VaccinesTab extends ConsumerStatefulWidget {
+  const _VaccinesTab({
+    required this.childRef,
+    required this.birthDate,
+  });
 
   final DocumentReference<Map<String, dynamic>> childRef;
   final DateTime? birthDate;
 
   @override
+  ConsumerState<_VaccinesTab> createState() => _VaccinesTabState();
+}
+
+class _VaccinesTabState extends ConsumerState<_VaccinesTab> {
+  Future<List<_VaccineItem>>? _scheduleFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    final birth = widget.birthDate;
+    if (birth != null) {
+      _scheduleFuture = _VaccinesTabState._buildSchedule(widget.childRef, birth);
+    }
+  }
+
+  @override
+  void didUpdateWidget(_VaccinesTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final birth = widget.birthDate;
+    if (oldWidget.childRef != widget.childRef || oldWidget.birthDate != birth) {
+      if (birth != null) {
+        _scheduleFuture = _VaccinesTabState._buildSchedule(widget.childRef, birth);
+      } else {
+        _scheduleFuture = null;
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (birthDate == null) {
+    final l10n = AppLocalizations.of(context)!;
+    final localeCode = ref.watch(localeProvider).languageCode;
+
+    if (widget.birthDate == null) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
@@ -414,18 +482,18 @@ class _VaccinesTab extends StatelessWidget {
             children: [
               Icon(Icons.warning_amber_rounded, color: kWarning, size: 56),
               const SizedBox(height: 14),
-              const Text(
-                'تاريخ الميلاد غير متوفر',
-                style: TextStyle(
+              Text(
+                l10n.birthDateMissing,
+                style: const TextStyle(
                   color: kPrimaryText,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
-                'يجب إضافة تاريخ الميلاد لحساب جدول التطعيم',
-                style: TextStyle(color: kSecondaryText),
+              Text(
+                l10n.birthDateRequiredHint,
+                style: const TextStyle(color: kSecondaryText),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -435,13 +503,13 @@ class _VaccinesTab extends StatelessWidget {
     }
 
     return FutureBuilder<List<_VaccineItem>>(
-      future: _buildSchedule(childRef, birthDate!),
+      future: _scheduleFuture,
       builder: (context, snap) {
         if (snap.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
         }
         if (snap.hasError) {
-          return const Center(child: Text('حدث خطأ أثناء تحميل جدول التطعيم'));
+          return Center(child: Text(l10n.errorLoadingSchedule));
         }
 
         final items   = snap.data ?? [];
@@ -459,8 +527,8 @@ class _VaccinesTab extends StatelessWidget {
                   Icon(Icons.vaccines_outlined,
                       color: kSecondaryText.withValues(alpha: 0.4), size: 56),
                   const SizedBox(height: 14),
-                  const Text('لا توجد تطعيمات مسجلة',
-                      style: TextStyle(color: kSecondaryText, fontSize: 15)),
+                  Text(l10n.noVaccinesRegistered,
+                      style: const TextStyle(color: kSecondaryText, fontSize: 15)),
                 ],
               ),
             ),
@@ -468,6 +536,7 @@ class _VaccinesTab extends StatelessWidget {
         }
 
         return ListView(
+          key: ValueKey<String>(localeCode),
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
           children: [
             // Stats banner
@@ -479,7 +548,7 @@ class _VaccinesTab extends StatelessWidget {
             const SizedBox(height: 18),
 
             if (overdue.isNotEmpty) ...[
-              _GroupLabel(title: 'متأخرة', icon: Icons.error_outline_rounded, color: kError),
+              _GroupLabel(title: l10n.groupOverdue, icon: Icons.error_outline_rounded, color: kError),
               const SizedBox(height: 10),
               for (final item in overdue) ...[
                 _VaccineCard(item: item),
@@ -489,7 +558,7 @@ class _VaccinesTab extends StatelessWidget {
             ],
 
             if (pending.isNotEmpty) ...[
-              _GroupLabel(title: 'قادمة', icon: Icons.schedule_rounded, color: kWarning),
+              _GroupLabel(title: l10n.groupUpcoming, icon: Icons.schedule_rounded, color: kWarning),
               const SizedBox(height: 10),
               for (final item in pending) ...[
                 _VaccineCard(item: item),
@@ -500,7 +569,7 @@ class _VaccinesTab extends StatelessWidget {
 
             if (taken.isNotEmpty) ...[
               _GroupLabel(
-                title: 'مكتملة',
+                title: l10n.groupCompleted,
                 icon: Icons.check_circle_outline_rounded,
                 color: kSuccess,
               ),
@@ -525,10 +594,11 @@ class _VaccinesTab extends StatelessWidget {
     final now = DateTime.now();
 
     // Parallel fetch
+    final ffChild = appointmentChildRefForFlutterFlow(childRef);
     final snaps = await Future.wait<QuerySnapshot<Map<String, dynamic>>>([
       fs.collection('vaccines_master').get(),
       fs.collection('vaccination_history').where('child_id', isEqualTo: childRef).get(),
-      fs.collection('appointments').where('child_id', isEqualTo: childRef).get(),
+      fs.collection('appointments').where(AppointmentFields.childId, isEqualTo: ffChild).get(),
     ]);
     final masterSnap  = snaps[0];
     final histSnap    = snaps[1];
@@ -542,7 +612,7 @@ class _VaccinesTab extends StatelessWidget {
     }
     final apptByVax = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{};
     for (final doc in apptSnap.docs) {
-      final id = _extractId(doc.data()['vaccine_id']);
+      final id = _extractId(doc.data()[AppointmentFields.vaccineId]);
       if (id != null) apptByVax.putIfAbsent(id, () => doc);
     }
 
@@ -550,9 +620,8 @@ class _VaccinesTab extends StatelessWidget {
 
     for (final vDoc in masterSnap.docs) {
       final vd          = vDoc.data();
-      final name        = (vd['vaccine_name'] as String?)?.trim() ?? vDoc.id;
       final targetMonth = (vd['target_month'] as num?)?.toInt() ?? 0;
-      final description = (vd['description'] as String?)?.trim();
+      final vaccineFields = Map<String, dynamic>.from(vd);
 
       // Calculate due date: birthDate + targetMonth months
       final rawM   = birthDate.month + targetMonth;
@@ -566,13 +635,12 @@ class _VaccinesTab extends StatelessWidget {
       final hist = histByVax[vDoc.id];
       if (hist != null) {
         schedule.add(_VaccineItem(
-          vaccineId:   vDoc.id,
-          vaccineName: name,
-          targetMonth: targetMonth,
-          dueDate:     dueDate,
-          status:      'taken',
-          description: description,
-          actualDate:  (hist.data()['date_given'] as Timestamp?)?.toDate(),
+          vaccineId:     vDoc.id,
+          vaccineFields: vaccineFields,
+          targetMonth:   targetMonth,
+          dueDate:       dueDate,
+          status:        'taken',
+          actualDate:    (hist.data()['date_given'] as Timestamp?)?.toDate(),
         ));
         continue;
       }
@@ -581,17 +649,17 @@ class _VaccinesTab extends StatelessWidget {
       final appt = apptByVax[vDoc.id];
       if (appt != null) {
         final apptData    = appt.data();
-        final plannedTs   = apptData['planned_date'] as Timestamp?;
+        final plannedTs   = apptData[AppointmentFields.plannedDate] as Timestamp?;
         final plannedDt   = plannedTs?.toDate();
-        final apptStatus  = (apptData['appointment_status'] as String?)?.toLowerCase() ?? 'upcoming';
+        final apptStatus  =
+            (apptData[AppointmentFields.appointmentStatus] as String?)?.toLowerCase() ?? 'upcoming';
         final isOverdue   = plannedDt != null ? plannedDt.isBefore(now) : dueDate.isBefore(now);
         schedule.add(_VaccineItem(
           vaccineId:        vDoc.id,
-          vaccineName:      name,
+          vaccineFields:    vaccineFields,
           targetMonth:      targetMonth,
           dueDate:          dueDate,
           status:           isOverdue ? 'overdue' : apptStatus,
-          description:      description,
           appointmentDocId: appt.id,
           plannedTs:        plannedTs,
         ));
@@ -600,12 +668,11 @@ class _VaccinesTab extends StatelessWidget {
 
       // 3. No record — derive from schedule
       schedule.add(_VaccineItem(
-        vaccineId:   vDoc.id,
-        vaccineName: name,
-        targetMonth: targetMonth,
-        dueDate:     dueDate,
-        status:      dueDate.isBefore(now) ? 'overdue' : 'upcoming',
-        description: description,
+        vaccineId:     vDoc.id,
+        vaccineFields: vaccineFields,
+        targetMonth:   targetMonth,
+        dueDate:       dueDate,
+        status:        dueDate.isBefore(now) ? 'overdue' : 'upcoming',
       ));
     }
 
@@ -627,13 +694,14 @@ class _StatsBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Row(
       children: [
-        _StatCell(count: taken,   label: 'مكتملة', color: kSuccess),
+        _StatCell(count: taken,   label: l10n.statCompleted, color: kSuccess),
         const SizedBox(width: 8),
-        _StatCell(count: overdue, label: 'متأخرة', color: kError),
+        _StatCell(count: overdue, label: l10n.statOverdue, color: kError),
         const SizedBox(width: 8),
-        _StatCell(count: upcoming, label: 'قادمة',  color: kWarning),
+        _StatCell(count: upcoming, label: l10n.statUpcoming,  color: kWarning),
       ],
     );
   }
@@ -737,8 +805,23 @@ class _VaccineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context);
+    final vaccineTitle = localizedVaccineName(locale, item.vaccineFields, item.vaccineId);
+    final vaccineDescription =
+        localizedVaccineDescription(locale, item.vaccineFields);
+    final exactDate = item.dueDate;
+    final countdownColor = vaccineCountdownUrgencyColor(
+      exactDate: exactDate,
+      now: DateTime.now(),
+      isTaken: item.isTaken,
+    );
     final color      = item.isTaken ? kSuccess : item.isOverdue ? kError : kWarning;
-    final statusText = item.isTaken ? 'مأخوذ'  : item.isOverdue ? 'متأخر' : 'قادم';
+    final statusText = item.isTaken
+        ? l10n.vaccineStatusTaken
+        : item.isOverdue
+            ? l10n.vaccineStatusOverdue
+            : l10n.vaccineStatusUpcoming;
     final statusIcon = item.isTaken
         ? Icons.check_circle_outline_rounded
         : item.isOverdue
@@ -809,7 +892,7 @@ class _VaccineCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            'الشهر ${item.targetMonth}',
+                            l10n.monthTarget(item.targetMonth),
                             style: const TextStyle(
                               color: kSecondaryText,
                               fontSize: 11,
@@ -832,46 +915,65 @@ class _VaccineCard extends StatelessWidget {
                     const SizedBox(height: 10),
                     // Vaccine name
                     Text(
-                      item.vaccineName,
+                      vaccineTitle,
                       style: const TextStyle(
                         color: kPrimaryText,
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                       ),
-                      textAlign: TextAlign.end,
+                      textAlign: TextAlign.start,
                     ),
                     // Description
-                    if (item.description?.isNotEmpty == true) ...[
+                    if (vaccineDescription?.isNotEmpty == true) ...[
                       const SizedBox(height: 4),
                       Text(
-                        item.description!,
+                        vaccineDescription!,
                         style: const TextStyle(color: kSecondaryText, fontSize: 12),
-                        textAlign: TextAlign.end,
+                        textAlign: TextAlign.start,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
-                    const SizedBox(height: 6),
-                    // Date row
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Text(
-                          item.isTaken
-                              ? _formatDateAr(item.actualDate)
-                              : _formatDateAr(item.plannedTs?.toDate() ?? item.dueDate),
-                          style: const TextStyle(color: kSecondaryText, fontSize: 12),
-                        ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          item.isTaken
-                              ? Icons.event_available_rounded
-                              : Icons.event_rounded,
-                          color: kSecondaryText,
-                          size: 14,
-                        ),
-                      ],
+                    const SizedBox(height: 8),
+                    Text(
+                      vaccineScheduleDateLine(context, exactDate),
+                      style: const TextStyle(
+                        color: kPrimaryText,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      textAlign: TextAlign.start,
                     ),
+                    const SizedBox(height: 4),
+                    Text(
+                      vaccineCountdownText(context, exactDate, isTaken: item.isTaken),
+                      style: TextStyle(
+                        color: countdownColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      textAlign: TextAlign.start,
+                    ),
+                    if (item.isTaken) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${l10n.vaccineDateGivenPrefix}'
+                              '${formatMediumDate(context, item.actualDate)}',
+                              style: const TextStyle(color: kSecondaryText, fontSize: 12),
+                            ),
+                          ),
+                          const Icon(
+                            Icons.event_available_rounded,
+                            color: kSecondaryText,
+                            size: 14,
+                          ),
+                        ],
+                      ),
+                    ],
                     // Action buttons (only for non-taken vaccines)
                     if (!item.isTaken) ...[
                       const SizedBox(height: 10),
@@ -886,11 +988,12 @@ class _VaccineCard extends StatelessWidget {
                                         .collection('appointments')
                                         .doc(item.appointmentDocId)
                                         .update({
-                                      'last_reminder_date': FieldValue.serverTimestamp(),
+                                      AppointmentFields.lastReminderDate:
+                                          FieldValue.serverTimestamp(),
                                     });
                                   },
                             icon: const Icon(Icons.report_problem_outlined, size: 15),
-                            label: const Text('إبلاغ عن التأخير'),
+                            label: Text(l10n.reportDelay),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: kError,
                               side: const BorderSide(color: kError),
@@ -914,13 +1017,14 @@ class _VaccineCard extends StatelessWidget {
                                         .collection('appointments')
                                         .doc(item.appointmentDocId)
                                         .update({
-                                      'planned_date': Timestamp.fromDate(next),
-                                      'appointment_status': 'postponed',
-                                      'last_reminder_date': FieldValue.serverTimestamp(),
+                                      AppointmentFields.plannedDate: Timestamp.fromDate(next),
+                                      AppointmentFields.appointmentStatus: 'postponed',
+                                      AppointmentFields.lastReminderDate:
+                                          FieldValue.serverTimestamp(),
                                     });
                                   },
                             icon: const Icon(Icons.event_repeat_rounded, size: 15),
-                            label: const Text('تأجيل الموعد'),
+                            label: Text(l10n.postponeAppointment),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: kPrimaryBlue,
                               foregroundColor: Colors.white,
@@ -931,6 +1035,28 @@ class _VaccineCard extends StatelessWidget {
                           ),
                         ),
                     ],
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 40,
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: null,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: kSecondaryText,
+                          disabledForegroundColor: kSecondaryText.withValues(alpha: 0.55),
+                          side: BorderSide(
+                            color: kPrimaryBlue.withValues(alpha: 0.35),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Text(
+                          l10n.vaccineBookDifferentAppointment,
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -952,149 +1078,7 @@ class _CertificatesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stream = FirebaseFirestore.instance
-        .collection('vaccination_history')
-        .where('child_id', isEqualTo: childRef)
-        .where('status', whereIn: const ['taken', 'completed'])
-        .snapshots();
-
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: stream,
-      builder: (context, snapshot) {
-        final doc          = snapshot.data?.docs.isNotEmpty == true
-            ? snapshot.data!.docs.first
-            : null;
-        final data         = doc?.data();
-        final qrData       = (data?['qr_code_data'] as String?)?.trim();
-        final verifyStatus = (data?['status'] as String?)?.trim();
-
-        return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-          child: Column(
-            children: [
-              // Gradient header card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF2E86DE), Color(0xFF35C38F)],
-                  ),
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white.withValues(alpha: 0.2),
-                      ),
-                      child: const Icon(
-                        Icons.workspace_premium_rounded,
-                        color: Colors.white,
-                        size: 34,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'شهادة التطعيم',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        verifyStatus?.isNotEmpty == true
-                            ? verifyStatus!
-                            : 'في انتظار اكتمال التطعيمات',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // QR code card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x14000000),
-                      blurRadius: 18,
-                      offset: Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 200,
-                      height: 200,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF0F6FF),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Center(
-                        child: Icon(Icons.qr_code_2, size: 140, color: kPrimaryBlue),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    if (qrData?.isNotEmpty == true)
-                      Text(
-                        qrData!,
-                        style: const TextStyle(
-                          color: kSecondaryText,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.5,
-                        ),
-                        textAlign: TextAlign.center,
-                      )
-                    else ...[
-                      const Text(
-                        'لا يوجد رمز QR بعد',
-                        style: TextStyle(
-                          color: kSecondaryText,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'سيظهر الرمز بعد اكتمال التطعيمات',
-                        style: TextStyle(color: kSecondaryText, fontSize: 12),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
+    return ChildCertificatesPanel(childRef: childRef);
   }
 }
 
@@ -1108,15 +1092,17 @@ class _AppointmentsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ffChild = appointmentChildRefForFlutterFlow(childRef);
     final stream = FirebaseFirestore.instance
         .collection('appointments')
-        .where('child_id', isEqualTo: childRef)
+        .where(AppointmentFields.childId, isEqualTo: ffChild)
         .snapshots();
 
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: stream,
       builder: (context, snapshot) {
         final docs = snapshot.data?.docs ?? [];
+        final l10n = AppLocalizations.of(context)!;
 
         if (docs.isEmpty) {
           return Center(
@@ -1131,9 +1117,9 @@ class _AppointmentsTab extends StatelessWidget {
                     size: 56,
                   ),
                   const SizedBox(height: 14),
-                  const Text(
-                    'لا توجد مواعيد حالياً',
-                    style: TextStyle(color: kSecondaryText, fontSize: 15),
+                  Text(
+                    l10n.noAppointmentsYet,
+                    style: const TextStyle(color: kSecondaryText, fontSize: 15),
                   ),
                 ],
               ),
@@ -1147,10 +1133,11 @@ class _AppointmentsTab extends StatelessWidget {
           separatorBuilder: (context, i) => const SizedBox(height: 10),
           itemBuilder: (context, i) {
             final data        = docs[i].data();
-            final plannedDate = (data['planned_date'] as Timestamp?)?.toDate();
-            final status      = (data['appointment_status'] as String?) ?? 'upcoming';
+            final plannedDate = (data[AppointmentFields.plannedDate] as Timestamp?)?.toDate();
+            final status =
+                (data[AppointmentFields.appointmentStatus] as String?) ?? 'upcoming';
             return _AppointmentRow(
-              date:   _formatDateAr(plannedDate),
+              date:   formatMediumDate(context, plannedDate),
               status: status,
             );
           },
@@ -1166,6 +1153,7 @@ class _AppointmentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final Color color;
     final String label;
     final IconData icon;
@@ -1173,19 +1161,25 @@ class _AppointmentRow extends StatelessWidget {
     switch (status.toLowerCase()) {
       case 'completed':
       case 'done':
-        color = kSuccess; label = 'مكتمل'; icon = Icons.check_circle_outline_rounded;
+        color = kSuccess; label = l10n.apptStatusCompleted; icon = Icons.check_circle_outline_rounded;
         break;
       case 'cancelled':
-        color = kError; label = 'ملغى'; icon = Icons.cancel_outlined;
+        color = kError; label = l10n.apptStatusCancelled; icon = Icons.cancel_outlined;
         break;
       case 'overdue':
-        color = kError; label = 'متأخر'; icon = Icons.error_outline_rounded;
+        color = kError; label = l10n.apptStatusOverdue; icon = Icons.error_outline_rounded;
+        break;
+      case 'missed':
+        color = kError; label = l10n.apptStatusMissed; icon = Icons.event_busy_outlined;
+        break;
+      case 'scheduled':
+        color = kPrimaryBlue; label = l10n.apptStatusScheduled; icon = Icons.event_available_outlined;
         break;
       case 'postponed':
-        color = kWarning; label = 'مؤجل'; icon = Icons.update_rounded;
+        color = kWarning; label = l10n.apptStatusPostponed; icon = Icons.update_rounded;
         break;
       default:
-        color = kPrimaryBlue; label = 'قادم'; icon = Icons.event_rounded;
+        color = kPrimaryBlue; label = l10n.apptStatusUpcoming; icon = Icons.event_rounded;
     }
 
     return Container(
@@ -1236,9 +1230,9 @@ class _AppointmentRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 2),
-              const Text(
-                'تاريخ الموعد',
-                style: TextStyle(color: kSecondaryText, fontSize: 12),
+              Text(
+                l10n.apptDateLabel,
+                style: const TextStyle(color: kSecondaryText, fontSize: 12),
               ),
             ],
           ),

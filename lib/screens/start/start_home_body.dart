@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../login_screen.dart';
 import '../signup_account_type_screen.dart';
 
@@ -13,6 +14,7 @@ class StartHomeBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(
         horizontal: 22,
@@ -53,7 +55,7 @@ class StartHomeBody extends StatelessWidget {
                       ),
                       SizedBox(height: w < 360 ? 14 : 18),
                       Semantics(
-                        label: 'مناعة',
+                        label: l10n.appTitle,
                         child: ConstrainedBox(
                           constraints: BoxConstraints(
                             maxWidth: wordmarkMaxW,
@@ -96,30 +98,29 @@ class StartHomeBody extends StatelessWidget {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      SizedBox(
+                      const SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
                         ),
                       ),
-                      SizedBox(width: 10),
-                      Text('جاري الاتصال بقاعدة البيانات...'),
+                      const SizedBox(width: 10),
+                      Text(l10n.startDbConnecting),
                     ],
                   ),
                 );
               }
 
               if (snapshot.hasError) {
-                text = 'حدث خطأ في الاتصال بقاعدة البيانات';
+                text = l10n.startDbError;
               } else if (!snapshot.hasData) {
-                text = 'لا توجد بيانات حتى الآن';
+                text = l10n.startDbNoData;
               } else {
-                text =
-                    'متصل بقاعدة البيانات - السجلات: ${snapshot.data!.docs.length}';
+                text = l10n.startDbConnected(snapshot.data!.docs.length);
               }
 
               return Container(
@@ -178,9 +179,9 @@ class StartHomeBody extends StatelessWidget {
               ),
             ),
             icon: const Icon(Icons.login_rounded),
-            label: const Text(
-              'تسجيل الدخول',
-              style: TextStyle(
+            label: Text(
+              l10n.loginButton,
+              style: const TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
               ),
@@ -205,9 +206,9 @@ class StartHomeBody extends StatelessWidget {
               ),
             ),
             icon: const Icon(Icons.person_add_alt_1_rounded),
-            label: const Text(
-              'انشاء حساب',
-              style: TextStyle(
+            label: Text(
+              l10n.startSignupTypo,
+              style: const TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
               ),

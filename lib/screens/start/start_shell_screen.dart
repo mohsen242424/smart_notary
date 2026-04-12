@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../theme/brand_colors.dart';
 import 'health_centers_page.dart';
 import 'manaa_start_backdrop.dart';
@@ -19,51 +20,49 @@ class _StartShellScreenState extends State<StartShellScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        body: IndexedStack(
-          index: _index,
-          children: const [
-            StartHelpPage(),
-            _EntryTab(),
-            HealthCentersPage(),
-          ],
+    final l10n = AppLocalizations.of(context)!;
+    return Scaffold(
+      body: IndexedStack(
+        index: _index,
+        children: const [
+          StartHelpPage(),
+          _EntryTab(),
+          HealthCentersPage(),
+        ],
+      ),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(
+            top: BorderSide(color: Color(0xFFECEFF4), width: 1),
+          ),
         ),
-        bottomNavigationBar: Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(
-              top: BorderSide(color: Color(0xFFECEFF4), width: 1),
+        child: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: (i) => setState(() => _index = i),
+          backgroundColor: Colors.white,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          indicatorColor: kPrimaryBlue.withValues(alpha: 0.15),
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.help_outline_rounded),
+              selectedIcon: const Icon(Icons.help_rounded, color: kPrimaryBlue),
+              label: l10n.startNavHelp,
             ),
-          ),
-          child: NavigationBar(
-            selectedIndex: _index,
-            onDestinationSelected: (i) => setState(() => _index = i),
-            backgroundColor: Colors.white,
-            elevation: 0,
-            surfaceTintColor: Colors.transparent,
-            indicatorColor: kPrimaryBlue.withValues(alpha: 0.15),
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.help_outline_rounded),
-                selectedIcon: Icon(Icons.help_rounded, color: kPrimaryBlue),
-                label: 'المساعدة',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.home_work_outlined),
-                selectedIcon: Icon(Icons.home_work_rounded, color: kPrimaryBlue),
-                label: 'الدخول',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.health_and_safety_outlined),
-                selectedIcon:
-                    Icon(Icons.health_and_safety_rounded, color: kPrimaryBlue),
-                label: 'المراكز الصحية',
-              ),
-            ],
-          ),
+            NavigationDestination(
+              icon: const Icon(Icons.home_work_outlined),
+              selectedIcon: const Icon(Icons.home_work_rounded, color: kPrimaryBlue),
+              label: l10n.startNavEntry,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.health_and_safety_outlined),
+              selectedIcon:
+                  const Icon(Icons.health_and_safety_rounded, color: kPrimaryBlue),
+              label: l10n.startNavCenters,
+            ),
+          ],
         ),
       ),
     );

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../auth/auth_service.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/bilingual_fields.dart';
+import '../theme/brand_colors.dart';
+import '../widgets/app_ui.dart';
 import 'login_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -43,7 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const Color primaryBlue = Color(0xFF7AAAD0);
+
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
@@ -73,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [Color(0xFF93B8D6), Color(0xFFF4B5B7)],
+                          colors: [kGradientStart, kGradientEnd],
                         ),
                       ),
                       child: Row(
@@ -106,13 +108,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 16),
                     _FakeCard(
-                      title: l10n.homeScreenDemoCardTitle,
+                      title: '📊 ${l10n.homeScreenDemoCardTitle}',
                       subtitle: l10n.homeScreenDemoCardSubtitle,
                       icon: Icons.dashboard_outlined,
                     ),
                     const SizedBox(height: 12),
                     _FakeCard(
-                      title: l10n.homeScreenMockAlertTitle,
+                      title: '🔔 ${l10n.homeScreenMockAlertTitle}',
                       subtitle: l10n.homeScreenMockAlertSubtitle,
                       icon: Icons.notifications_none_rounded,
                     ),
@@ -122,7 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: FilledButton.icon(
                         onPressed: _logout,
                         style: FilledButton.styleFrom(
-                          backgroundColor: primaryBlue,
+                          backgroundColor: kPrimaryBlue,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
@@ -165,19 +167,9 @@ class _FakeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return AppInteractiveCardBox(
+      onTap: () {},
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 20,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
       child: Row(
         children: [
           Container(
@@ -187,7 +179,7 @@ class _FakeCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
               color: const Color(0xFFF5F8FC),
             ),
-            child: Icon(icon, color: const Color(0xFF7AAAD0)),
+            child: Icon(icon, color: kPrimaryBlue),
           ),
           const SizedBox(width: 12),
           Expanded(

@@ -10,6 +10,7 @@ import 'l10n/app_localizations.dart';
 import 'providers/settings_providers.dart';
 import 'screens/main_nav_shell.dart';
 import 'screens/start/start_shell_screen.dart';
+import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
 
 void main() async {
@@ -68,19 +69,19 @@ class ChildHealthApp extends ConsumerWidget {
       },
       theme: buildManaaTheme(),
       themeMode: ThemeMode.light,
-      home: const _AppEntry(),
+      home: const SplashScreen(),
     );
   }
 }
 
-class _AppEntry extends StatefulWidget {
-  const _AppEntry();
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key});
 
   @override
-  State<_AppEntry> createState() => _AppEntryState();
+  State<AuthGate> createState() => _AuthGateState();
 }
 
-class _AppEntryState extends State<_AppEntry> {
+class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(

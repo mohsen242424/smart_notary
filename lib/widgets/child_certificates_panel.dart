@@ -54,11 +54,7 @@ class ChildCertificatesPanel extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF2E86DE), Color(0xFF35C38F)],
-              ),
+              gradient: kHeroGradient,
               borderRadius: BorderRadius.circular(24),
             ),
             child: Column(
@@ -68,11 +64,11 @@ class ChildCertificatesPanel extends StatelessWidget {
                   height: 60,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.2),
+                    color: Colors.white.withValues(alpha: 0.5),
                   ),
                   child: const Icon(
                     Icons.workspace_premium_rounded,
-                    color: Colors.white,
+                    color: kPrimaryBlue,
                     size: 34,
                   ),
                 ),
@@ -80,7 +76,7 @@ class ChildCertificatesPanel extends StatelessWidget {
                 Text(
                   l10n.certGraduationTitle,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: kDeepNavy,
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
                   ),
@@ -92,13 +88,13 @@ class ChildCertificatesPanel extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
+                    color: Colors.white.withValues(alpha: 0.5),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     l10n.certAwaitingCompletion,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: kSubtitleGrey,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -181,11 +177,7 @@ class _CertificateRecordBlock extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF2E86DE), Color(0xFF35C38F)],
-            ),
+            gradient: kHeroGradient,
             borderRadius: BorderRadius.circular(24),
           ),
           child: Column(
@@ -195,11 +187,11 @@ class _CertificateRecordBlock extends StatelessWidget {
                 height: 60,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.2),
+                  color: Colors.white.withValues(alpha: 0.5),
                 ),
                 child: const Icon(
                   Icons.workspace_premium_rounded,
-                  color: Colors.white,
+                  color: kPrimaryBlue,
                   size: 34,
                 ),
               ),
@@ -207,7 +199,7 @@ class _CertificateRecordBlock extends StatelessWidget {
               Text(
                 l10n.certGraduationTitle,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: kDeepNavy,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                 ),
@@ -216,10 +208,10 @@ class _CertificateRecordBlock extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   dateLabel,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.9),
+                  style: const TextStyle(
+                    color: kSubtitleGrey,
                     fontSize: 13,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -230,13 +222,13 @@ class _CertificateRecordBlock extends StatelessWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
+                  color: Colors.white.withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   localizedVaccinationHistoryStatus(l10n, verifyStatus),
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: kSubtitleGrey,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),

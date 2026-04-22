@@ -17,72 +17,99 @@ class CertificatePage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: kPrimaryBackground,
-      appBar: AppBar(title: Text(l10n.certificateTitle)),
-      body: uid == null
-          ? Center(child: Text(l10n.pleaseSignIn))
-          : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: FirebaseFirestore.instance
-                  .collection('child')
-                  .where('parent_uid', isEqualTo: uid)
-                  .snapshots(),
-              builder: (context, snap) {
-                if (snap.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final docs = snap.data?.docs ?? [];
-                if (docs.isEmpty) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.child_care_outlined,
-                            color: kSecondaryText.withValues(alpha: 0.45),
-                            size: 56,
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            l10n.noChildrenLinked,
-                            style: TextStyle(
-                              color: kSecondaryText.withValues(alpha: 0.9),
-                              fontSize: 15,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-
-                return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                  itemCount: docs.length,
-                  separatorBuilder: (context, _) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final doc = docs[index];
-                    final ref = doc.reference;
-                    final name = _childDisplayName(context, doc.data());
-                    return _ChildCertificatePickCard(
-                      l10n: l10n,
-                      childName: name,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => _ChildCertificatesScreen(
-                              childRef: ref,
-                              childName: name,
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.fromLTRB(24, MediaQuery.of(context).padding.top + 24, 24, 32),
+            decoration: const BoxDecoration(
+              gradient: kHeroGradient,
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(40),
+                bottomRight: Radius.circular(40),
+              ),
+              boxShadow: [
+                BoxShadow(color: Color(0x14000000), blurRadius: 24, offset: Offset(0, 10)),
+              ],
+            ),
+            child: Text(
+              l10n.certificateTitle,
+              style: const TextStyle(
+                color: kDeepNavy,
+                fontSize: 28,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+          Expanded(
+            child: uid == null
+                ? Center(child: Text(l10n.pleaseSignIn))
+                : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                    stream: FirebaseFirestore.instance
+                        .collection('child')
+                        .where('parent_uid', isEqualTo: uid)
+                        .snapshots(),
+                    builder: (context, snap) {
+                      if (snap.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      final docs = snap.data?.docs ?? [];
+                      if (docs.isEmpty) {
+                        return Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.child_care_outlined,
+                                  color: kSecondaryText.withValues(alpha: 0.45),
+                                  size: 56,
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  l10n.noChildrenLinked,
+                                  style: TextStyle(
+                                    color: kSecondaryText.withValues(alpha: 0.9),
+                                    fontSize: 15,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ],
                             ),
                           ),
                         );
-                      },
-                    );
-                  },
-                );
-              },
-            ),
+                      }
+
+                      return ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                        itemCount: docs.length,
+                        separatorBuilder: (context, _) => const SizedBox(height: 12),
+                        itemBuilder: (context, index) {
+                          final doc = docs[index];
+                          final ref = doc.reference;
+                          final name = _childDisplayName(context, doc.data());
+                          return _ChildCertificatePickCard(
+                            l10n: l10n,
+                            childName: name,
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => _ChildCertificatesScreen(
+                                    childRef: ref,
+                                    childName: name,
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

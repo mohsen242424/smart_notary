@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'brand_colors.dart';
 
@@ -10,26 +11,27 @@ ThemeData buildManaaTheme() {
     brightness: Brightness.light,
   ).copyWith(primary: kPrimaryBlue, surface: Colors.white, error: kError);
 
+  final baseTextTheme = GoogleFonts.nunitoTextTheme();
+
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: kPrimaryBackground,
-    fontFamily: 'Roboto',
-    textTheme: const TextTheme(
-      titleLarge: TextStyle(color: kPrimaryText, fontWeight: FontWeight.w800),
-      titleMedium: TextStyle(color: kPrimaryText, fontWeight: FontWeight.w700),
-      bodyLarge: TextStyle(color: kPrimaryText),
-      bodyMedium: TextStyle(color: kSecondaryText),
-      labelLarge: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+    textTheme: baseTextTheme.copyWith(
+      titleLarge: baseTextTheme.titleLarge?.copyWith(color: kDeepNavy, fontWeight: FontWeight.w800),
+      titleMedium: baseTextTheme.titleMedium?.copyWith(color: kDeepNavy, fontWeight: FontWeight.w700),
+      bodyLarge: baseTextTheme.bodyLarge?.copyWith(color: kPrimaryText),
+      bodyMedium: baseTextTheme.bodyMedium?.copyWith(color: kSecondaryText),
+      labelLarge: baseTextTheme.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
     ),
     appBarTheme: const AppBarTheme(
       backgroundColor: kPrimaryBackground,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       centerTitle: true,
-      iconTheme: IconThemeData(color: kPrimaryText),
+      iconTheme: IconThemeData(color: kDeepNavy),
       titleTextStyle: TextStyle(
-        color: kPrimaryText,
+        color: kDeepNavy,
         fontSize: 22,
         fontWeight: FontWeight.w800,
       ),
@@ -50,19 +52,19 @@ ThemeData buildManaaTheme() {
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: const OutlineInputBorder(
         borderSide: BorderSide.none,
-        borderRadius: BorderRadius.all(Radius.circular(16)),
+        borderRadius: BorderRadius.all(Radius.circular(30)),
       ),
       enabledBorder: const OutlineInputBorder(
         borderSide: BorderSide.none,
-        borderRadius: BorderRadius.all(Radius.circular(16)),
+        borderRadius: BorderRadius.all(Radius.circular(30)),
       ),
       focusedBorder: const OutlineInputBorder(
         borderSide: BorderSide(color: kPrimaryBlue, width: 1),
-        borderRadius: BorderRadius.all(Radius.circular(16)),
+        borderRadius: BorderRadius.all(Radius.circular(30)),
       ),
-      labelStyle: const TextStyle(color: kSecondaryText),
+      labelStyle: const TextStyle(color: kSubtitleGrey),
       prefixIconColor: kPrimaryBlue,
-      suffixIconColor: kSecondaryText,
+      suffixIconColor: kSubtitleGrey,
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
@@ -93,6 +95,10 @@ ThemeData buildManaaTheme() {
           borderRadius: BorderRadius.all(Radius.circular(18)),
         ),
       ),
+    ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: kPrimaryBlue,
+      foregroundColor: Colors.white,
     ),
     bottomNavigationBarTheme: const BottomNavigationBarThemeData(
       type: BottomNavigationBarType.fixed,

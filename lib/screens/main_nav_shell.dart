@@ -39,15 +39,26 @@ class _MainNavShellState extends State<MainNavShell> {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       body: IndexedStack(index: _currentIndex, children: _pages),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(
-            top: BorderSide(color: Color(0xFFECEFF4), width: 1),
-          ),
-        ),
-        child: NavigationBar(
-          selectedIndex: _currentIndex,
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x14000000),
+                  blurRadius: 24,
+                  offset: Offset(0, 12),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(30),
+              child: NavigationBar(
+                height: 65,
+                selectedIndex: _currentIndex,
           onDestinationSelected: (i) => setState(() => _currentIndex = i),
           backgroundColor: Colors.white,
           elevation: 0,
@@ -82,6 +93,9 @@ class _MainNavShellState extends State<MainNavShell> {
             ),
           ],
         ),
+      ),
+    ),
+  ),
       ),
     );
   }

@@ -237,7 +237,7 @@ class _AppointmentsPageState extends ConsumerState<AppointmentsPage> {
 
     return Scaffold(
       backgroundColor: kPrimaryBackground,
-      appBar: AppBar(title: Text(l10n.appointmentsTitle)),
+      // Custom Hero Header instead of AppBar
       floatingActionButton: FutureBuilder<
           ({
             Map<String, dynamic>? profile,
@@ -260,42 +260,67 @@ class _AppointmentsPageState extends ConsumerState<AppointmentsPage> {
           );
         },
       ),
-      body: FutureBuilder<
-          ({
-            Map<String, dynamic>? profile,
-            List<DocumentReference<Map<String, dynamic>>> refs,
-          })>(
-        future: _appointmentsBootstrapFuture,
-        builder: (context, profileSnapshot) {
-          if (profileSnapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (profileSnapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  l10n.homeLoadProfileError,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: kSecondaryText),
-                ),
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.fromLTRB(24, MediaQuery.of(context).padding.top + 24, 24, 32),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFB3E5FC), Color(0xFFF8BBD0)],
               ),
-            );
-          }
-          final data = profileSnapshot.data;
-          if (data == null) {
-            return Center(child: Text(l10n.noChildrenLinked));
-          }
-          final refs = data.refs;
-          if (refs.isEmpty) {
-            return Center(child: Text(l10n.noChildrenLinked));
-          }
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(40),
+                bottomRight: Radius.circular(40),
+              ),
+              boxShadow: [
+                BoxShadow(color: Color(0x14000000), blurRadius: 24, offset: Offset(0, 10)),
+              ],
+            ),
+            child: Text(
+              l10n.appointmentsTitle,
+              style: const TextStyle(color: Color(0xFF1E3A5F), fontSize: 28, fontWeight: FontWeight.w900),
+            ),
+          ),
+          Expanded(
+            child: FutureBuilder<
+                ({
+                  Map<String, dynamic>? profile,
+                  List<DocumentReference<Map<String, dynamic>>> refs,
+                })>(
+              future: _appointmentsBootstrapFuture,
+              builder: (context, profileSnapshot) {
+                if (profileSnapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (profileSnapshot.hasError) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        l10n.homeLoadProfileError,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: kSecondaryText),
+                      ),
+                    ),
+                  );
+                }
+                final data = profileSnapshot.data;
+                if (data == null) {
+                  return Center(child: Text(l10n.noChildrenLinked));
+                }
+                final refs = data.refs;
+                if (refs.isEmpty) {
+                  return Center(child: Text(l10n.noChildrenLinked));
+                }
 
-          _ensureSelectedChildInList(refs);
+                _ensureSelectedChildInList(refs);
 
-          if (selectedChild == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
+                if (selectedChild == null) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
           return FutureBuilder<Map<String, String>>(
             future: _loadChildLabels(refs, locale),
@@ -306,28 +331,28 @@ class _AppointmentsPageState extends ConsumerState<AppointmentsPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                    child: AppCardBox(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: const [
+                          BoxShadow(color: Color(0x08000000), blurRadius: 16, offset: Offset(0, 6)),
+                        ],
+                      ),
                       child: Row(
                         children: [
-                          Icon(Icons.child_care_rounded, color: kPrimaryBlue.withValues(alpha: 0.9)),
-                          const SizedBox(width: 10),
+                          const Icon(Icons.child_care_rounded, color: Color(0xFF7AAAD0), size: 28),
+                          const SizedBox(width: 14),
                           Expanded(
-                            child: Text(
-                              l10n.appointmentsSelectChild,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: kPrimaryText,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            flex: 2,
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<DocumentReference<Map<String, dynamic>>>(
                                 isExpanded: true,
+                                icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF4A6572)),
+                                style: const TextStyle(color: Color(0xFF1E3A5F), fontSize: 16, fontWeight: FontWeight.w800),
+                                dropdownColor: Colors.white,
+                                borderRadius: BorderRadius.circular(24),
                                 value: refs.any((r) => r.path == selectedChild.path)
                                     ? selectedChild
                                     : refs.first,
@@ -454,9 +479,9 @@ class _AppointmentsPageState extends ConsumerState<AppointmentsPage> {
                         }
 
                         return ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
                           itemCount: docs.length,
-                          separatorBuilder: (context, index) => const SizedBox(height: 12),
+                          separatorBuilder: (context, index) => const SizedBox(height: 16),
                           itemBuilder: (context, i) {
                             return _AppointmentDashboardCard(
                               doc: docs[i],
@@ -479,6 +504,9 @@ class _AppointmentsPageState extends ConsumerState<AppointmentsPage> {
             },
           );
         },
+      ),
+          ),
+        ],
       ),
     );
   }
@@ -508,18 +536,14 @@ class _AppointmentDashboardCard extends StatelessWidget {
     final vaccineField = data[AppointmentFields.vaccineId];
     final locStr = locale.toString();
     final dateLine = planned == null
-        ? l10n.appointmentDateUnknown
-        : DateFormat.yMMMEd(locStr).format(_dateOnlyLocal(planned));
+        ? '⏳ ${l10n.appointmentDateUnknown}'
+        : '🕒 ${DateFormat.yMMMEd(locStr).format(_dateOnlyLocal(planned))}';
     final countdown = planned == null ? '' : _appointmentCountdownLine(l10n, planned);
 
-    return Material(
-      elevation: 1,
-      shadowColor: Colors.black26,
-      borderRadius: BorderRadius.circular(20),
-      color: Colors.white,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
+    return AppInteractiveCardBox(
+      onTap: () {},
+      padding: const EdgeInsets.all(24),
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
@@ -531,98 +555,107 @@ class _AppointmentDashboardCard extends StatelessWidget {
                     builder: (context, snap) => Text(
                       snap.data ?? l10n.vaccineDefaultName,
                       style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: kPrimaryText,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF1E3A5F),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 12),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: badgeColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(
                     statusLabel,
                     style: TextStyle(
                       color: badgeColor,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 16),
             Row(
               children: [
-                Icon(Icons.event_rounded, size: 18, color: kPrimaryBlue.withValues(alpha: 0.85)),
-                const SizedBox(width: 6),
+                const Icon(Icons.event_rounded, size: 20, color: Color(0xFF7AAAD0)),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    dateLine,
+                    dateLine.replaceAll('🕒 ', ''),
                     style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                      color: kPrimaryText,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      color: Color(0xFF4A6572),
                     ),
                   ),
                 ),
               ],
             ),
             if (countdown.isNotEmpty) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 12),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: kPrimaryBlue.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(10),
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Text(
-                  countdown,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: kPrimaryBlue,
-                  ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.timer_outlined, size: 16, color: Color(0xFF64748B)),
+                    const SizedBox(width: 8),
+                    Text(
+                      countdown,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
-            const SizedBox(height: 14),
-            AppCardBox(
-              padding: const EdgeInsets.all(12),
-              radius: 14,
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF2FB), // Soft medical blue
+                borderRadius: BorderRadius.circular(24),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.local_hospital_outlined, color: kPrimaryBlue.withValues(alpha: 0.9), size: 22),
+                      const Icon(Icons.local_hospital_rounded, color: Color(0xFF2E86DE), size: 22),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           l10n.appointmentsHealthCenter,
                           style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: kSecondaryText,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF4A6572),
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Text(
                     healthCenter,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF1E3A5F)),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
+                    child: ElevatedButton.icon(
                       onPressed: () async {
                         final uri = Uri.parse(locationUrl);
                         final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -632,13 +665,19 @@ class _AppointmentDashboardCard extends StatelessWidget {
                         );
                       },
                       icon: const Icon(Icons.map_outlined, size: 18),
-                      label: Text(l10n.appointmentsViewLocation),
+                      label: Text(l10n.appointmentsViewLocation, style: const TextStyle(fontWeight: FontWeight.w800)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF2E86DE),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 20),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -657,70 +696,80 @@ class _AppointmentDashboardCard extends StatelessWidget {
                                     final p = planned;
                                     onAddToCalendar(vName, p, healthCenter);
                                   },
-                            icon: const Icon(Icons.calendar_today_outlined, size: 18),
-                            label: Text(l10n.appointmentsAddToCalendar),
+                            icon: const Icon(Icons.calendar_today_rounded, size: 18),
+                            label: Text(l10n.appointmentsAddToCalendar, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                            style: OutlinedButton.styleFrom(
+                               foregroundColor: const Color(0xFF1E3A5F),
+                               side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
+                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            ),
                           );
                         },
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       SizedBox(
                         width: double.infinity,
                         child: OutlinedButton(
                           onPressed: null,
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: kSecondaryText,
-                            disabledForegroundColor: kSecondaryText.withValues(alpha: 0.5),
-                            side: BorderSide(color: kPrimaryBlue.withValues(alpha: 0.3)),
+                            foregroundColor: const Color(0xFF64748B),
+                            disabledForegroundColor: const Color(0xFF64748B).withValues(alpha: 0.5),
+                            side: BorderSide(color: const Color(0xFFE2E8F0).withValues(alpha: 0.5), width: 1.5),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           ),
-                          child: Text(l10n.appointmentsChangeCenter),
+                          child: Text(l10n.appointmentsChangeCenter, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 16),
                 Tooltip(
                   message: l10n.appointmentsDigitalPass,
                   child: Container(
-                    width: 72,
-                    height: 72,
+                    width: 96,
+                    height: 96,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF5F5F5),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE0E0E0)),
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xFFE2E8F0), width: 1.5),
                     ),
-                    child: Icon(
+                    child: const Icon(
                       Icons.qr_code_2_rounded,
-                      size: 48,
-                      color: kPrimaryText.withValues(alpha: 0.35),
+                      size: 56,
+                      color: Color(0xFF94A3B8),
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: Text(
-                l10n.appointmentsPreparationTitle,
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-              ),
-              children: [
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      l10n.appointmentsPreparationBody,
-                      style: const TextStyle(color: kSecondaryText, fontSize: 13, height: 1.35),
+            const SizedBox(height: 16),
+            Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                iconColor: const Color(0xFF1E3A5F),
+                collapsedIconColor: const Color(0xFF64748B),
+                title: Text(
+                  l10n.appointmentsPreparationTitle,
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Color(0xFF1E3A5F)),
+                ),
+                children: [
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        l10n.appointmentsPreparationBody,
+                        style: const TextStyle(color: Color(0xFF64748B), fontSize: 14, height: 1.5, fontWeight: FontWeight.w600),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
-      ),
     );
   }
 }

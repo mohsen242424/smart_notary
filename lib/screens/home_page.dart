@@ -13,6 +13,7 @@ import '../l10n/app_localizations.dart';
 import '../l10n/bilingual_fields.dart';
 import '../l10n/format_helpers.dart';
 import '../theme/brand_colors.dart';
+import '../widgets/app_ui.dart';
 import 'child_detail_page.dart';
 import 'main_nav_shell.dart';
 
@@ -159,65 +160,84 @@ class _TopHeroSection extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF2E86DE), Color(0xFF35C38F)],
+          colors: [Color(0xFFB3E5FC), Color(0xFFF8BBD0)],
         ),
         borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(40),
-          bottomRight: Radius.circular(40),
+          bottomLeft: Radius.circular(45),
+          bottomRight: Radius.circular(45),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x14000000),
+            blurRadius: 24,
+            offset: Offset(0, 10),
+          ),
+        ],
       ),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 36),
       child: Column(
         children: [
           Row(
             children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.18),
-                ),
-                child: const Icon(
-                  Icons.notifications_none_rounded,
-                  color: Colors.white,
-                  size: 30,
-                ),
-              ),
-              const SizedBox(width: 12),
               Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       l10n.homeWelcome,
-                      style: const TextStyle(color: Color(0xDFFFFFFF), fontSize: 20),
+                      style: const TextStyle(
+                        color: Color(0xFF5E6670),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
+                    const SizedBox(height: 4),
                     Text(
                       userName,
                       style: TextStyle(
-                        color: Colors.white,
+                        color: const Color(0xFF1E3A5F),
                         fontSize: heroNameSize,
-                        height: 0.95,
-                        fontWeight: FontWeight.w800,
+                        height: 1.1,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.5,
                       ),
                     ),
                   ],
                 ),
               ),
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.7),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x14000000),
+                      blurRadius: 12,
+                      offset: Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.notifications_active_rounded,
+                  color: Color(0xFF7AAAD0),
+                  size: 28,
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 28),
           _ReminderCard(childRefs: childRefs),
-          const SizedBox(height: 16),
+          const SizedBox(height: 24),
           Row(
             children: [
               Expanded(
                 child: _QuickActionCard(
                   title: l10n.homeQuickHealthTips,
-                  icon: Icons.lightbulb_outline_rounded,
+                  icon: Icons.lightbulb_rounded,
                   iconColor: const Color(0xFFF39C12),
-                  cardColor: const Color(0xFFF4EEE6),
+                  cardColor: const Color(0xFFFFF7ED),
                   cardHeight: quickCardHeight,
                   iconSize: quickCardIconSize,
                   titleSize: quickCardFontSize,
@@ -235,9 +255,9 @@ class _TopHeroSection extends StatelessWidget {
               Expanded(
                 child: _QuickActionCard(
                   title: l10n.homeQuickVaccineCert,
-                  icon: Icons.workspace_premium_outlined,
+                  icon: Icons.workspace_premium_rounded,
                   iconColor: const Color(0xFF43B581),
-                  cardColor: const Color(0xFFEAF4F1),
+                  cardColor: const Color(0xFFEAFaf1),
                   cardHeight: quickCardHeight,
                   iconSize: quickCardIconSize,
                   titleSize: quickCardFontSize,
@@ -258,7 +278,7 @@ class _TopHeroSection extends StatelessWidget {
               Expanded(
                 child: _QuickActionCard(
                   title: l10n.homeQuickBookAppointment,
-                  icon: Icons.calendar_month_outlined,
+                  icon: Icons.calendar_month_rounded,
                   iconColor: const Color(0xFF2D7DD2),
                   cardColor: const Color(0xFFEAF0FA),
                   cardHeight: quickCardHeight,
@@ -357,37 +377,50 @@ class _ReminderBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(22),
+        color: Colors.white.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14000000),
+            blurRadius: 20,
+            offset: Offset(0, 8),
+          ),
+        ],
       ),
       child: Row(
         children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF0EC),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Icon(
+              Icons.vaccines_rounded,
+              color: Color(0xFFFF7A59),
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 16),
           Expanded(
             child: Text(
               message,
               style: const TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
+                color: Color(0xFF1E3A5F),
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                height: 1.3,
               ),
               textAlign: TextAlign.start,
             ),
           ),
-          const SizedBox(width: 10),
-          Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: Color(0xFFFF9E2C),
-            ),
-            child: const Icon(
-              Icons.notifications_none_rounded,
-              color: Colors.white,
-              size: 24,
-            ),
+          const SizedBox(width: 8),
+          const Icon(
+            Icons.chevron_left_rounded,
+            color: Color(0xFFB5BCC5),
+            size: 26,
           ),
         ],
       ),
@@ -402,20 +435,17 @@ class _ReminderLoadingBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(vertical: 24),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(22),
+        color: Colors.white.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(28),
       ),
-      child: const Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          SizedBox(
-            height: 22,
-            width: 22,
-            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-          ),
-        ],
+      child: const Center(
+        child: SizedBox(
+          height: 24,
+          width: 24,
+          child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF7AAAD0)),
+        ),
       ),
     );
   }
@@ -542,32 +572,52 @@ class _QuickActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
+    return AppInteractiveCardBox(
       onTap: onTap,
+      padding: EdgeInsets.zero,
       child: Container(
         height: cardHeight,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(20),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Colors.white,
+              cardColor.withValues(alpha: 0.6),
+            ],
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0C000000),
+              blurRadius: 14,
+              offset: Offset(0, 6),
+            ),
+          ],
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(icon, color: iconColor, size: iconSize),
-            const SizedBox(height: 7),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: iconColor.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: iconColor, size: iconSize),
+            ),
+            const SizedBox(height: 10),
             Text(
               title,
               textAlign: TextAlign.center,
               maxLines: 2,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: kPrimaryText,
+                color: const Color(0xFF1E3A5F),
                 fontSize: titleSize,
                 fontWeight: FontWeight.w800,
-                height: 1.2,
+                height: 1.25,
               ),
             ),
           ],
@@ -699,10 +749,15 @@ class _ChildInfoCard extends ConsumerWidget {
               builder: (context, constraints) {
                 final w = constraints.maxWidth;
                 final isSmall = w < 360;
-                final radius = isSmall ? 20.0 : 24.0;
+                final radius = isSmall ? 24.0 : 28.0;
 
-                return InkWell(
-                  borderRadius: BorderRadius.circular(radius),
+                final isMale = isMaleGender(gender);
+                final isFemale = isFemaleGender(gender);
+                
+                final avatarColor1 = isMale ? const Color(0xFFB3E5FC) : isFemale ? const Color(0xFFF8BBD0) : const Color(0xFFE2E8F0);
+                final avatarColor2 = isMale ? const Color(0xFF7AAAD0) : isFemale ? const Color(0xFFF48FB1) : const Color(0xFF94A3B8);
+
+                return AppInteractiveCardBox(
                   onTap: () {
                     ref.read(selectedChildProvider.notifier).select(childRef);
                     Navigator.of(context).push(
@@ -715,14 +770,15 @@ class _ChildInfoCard extends ConsumerWidget {
                       ),
                     );
                   },
+                  padding: EdgeInsets.zero,
                   child: Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(radius),
                       boxShadow: const [
                         BoxShadow(
-                          color: Color(0x14000000),
-                          blurRadius: 16,
+                          color: Color(0x0C000000),
+                          blurRadius: 20,
                           offset: Offset(0, 8),
                         ),
                       ],
@@ -731,9 +787,9 @@ class _ChildInfoCard extends ConsumerWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // Status accent strip (leading/start side — right in Arabic RTL)
+                          // Status accent strip (leading/start side)
                           Container(
-                            width: 5,
+                            width: 6,
                             decoration: BoxDecoration(
                               color: cardStatusColor,
                               borderRadius: BorderRadiusDirectional.only(
@@ -744,10 +800,10 @@ class _ChildInfoCard extends ConsumerWidget {
                           ),
                           Expanded(
                             child: Padding(
-                              padding: EdgeInsets.all(isSmall ? 12 : 14),
+                              padding: EdgeInsets.all(isSmall ? 16 : 20),
                               child: Column(
                                 children: [
-                                  // Fixed-height header so every card aligns the same (badge / name / avatar).
+                                  // Fixed-height header so every card aligns the same.
                                   SizedBox(
                                     height: isSmall ? 56 : 64,
                                     child: Row(
@@ -756,15 +812,15 @@ class _ChildInfoCard extends ConsumerWidget {
                                         Align(
                                           alignment: AlignmentDirectional.centerStart,
                                           child: Container(
-                                            constraints: const BoxConstraints(minHeight: 30),
+                                            constraints: const BoxConstraints(minHeight: 32),
                                             padding: const EdgeInsets.symmetric(
-                                              horizontal: 10,
+                                              horizontal: 12,
                                               vertical: 6,
                                             ),
                                             alignment: Alignment.center,
                                             decoration: BoxDecoration(
-                                              color: cardStatusColor.withValues(alpha: 0.12),
-                                              borderRadius: BorderRadius.circular(12),
+                                              color: cardStatusColor.withValues(alpha: 0.1),
+                                              borderRadius: BorderRadius.circular(10),
                                             ),
                                             child: Text(
                                               next.isOverdue
@@ -775,7 +831,7 @@ class _ChildInfoCard extends ConsumerWidget {
                                               style: TextStyle(
                                                 color: cardStatusColor,
                                                 fontSize: isSmall ? 11 : 12,
-                                                fontWeight: FontWeight.w700,
+                                                fontWeight: FontWeight.w800,
                                                 height: 1.15,
                                               ),
                                             ),
@@ -797,7 +853,7 @@ class _ChildInfoCard extends ConsumerWidget {
                                                     childDisplayName,
                                                     maxLines: 1,
                                                     style: TextStyle(
-                                                      color: kPrimaryText,
+                                                      color: const Color(0xFF1E3A5F),
                                                       fontSize: isSmall ? 18 : 22,
                                                       fontWeight: FontWeight.w800,
                                                       height: 1.2,
@@ -810,8 +866,9 @@ class _ChildInfoCard extends ConsumerWidget {
                                                     ageLabel,
                                                     maxLines: 2,
                                                     style: TextStyle(
-                                                      color: kSecondaryText,
+                                                      color: const Color(0xFF64748B),
                                                       fontSize: isSmall ? 12 : 13,
+                                                      fontWeight: FontWeight.w600,
                                                       height: 1.25,
                                                     ),
                                                     textAlign: TextAlign.end,
@@ -822,53 +879,51 @@ class _ChildInfoCard extends ConsumerWidget {
                                             ),
                                           ),
                                         ),
-                                        SizedBox(width: isSmall ? 10 : 12),
-                                        // Same gender icons as child detail header (boy / girl / neutral)
+                                        SizedBox(width: isSmall ? 12 : 16),
+                                        // Dynamic Gender Avatar
                                         Container(
-                                          width: isSmall ? 50 : 58,
-                                          height: isSmall ? 50 : 58,
+                                          width: isSmall ? 52 : 60,
+                                          height: isSmall ? 52 : 60,
                                           alignment: Alignment.center,
                                           decoration: BoxDecoration(
                                             shape: BoxShape.circle,
-                                            gradient: const LinearGradient(
+                                            gradient: LinearGradient(
                                               begin: Alignment.topLeft,
                                               end: Alignment.bottomRight,
-                                              colors: [
-                                                Color(0xFF2E86DE),
-                                                Color(0xFF35C38F),
-                                              ],
+                                              colors: [avatarColor1, avatarColor2],
                                             ),
-                                            border: Border.all(
-                                              color: Colors.white.withValues(alpha: 0.55),
-                                              width: 2,
-                                            ),
+                                            boxShadow: const [
+                                              BoxShadow(
+                                                color: Color(0x14000000),
+                                                blurRadius: 10,
+                                                offset: Offset(0, 4),
+                                              ),
+                                            ],
                                           ),
                                           child: Icon(
-                                            isMaleGender(gender)
-                                                ? Icons.boy_rounded
-                                                : isFemaleGender(gender)
-                                                    ? Icons.girl_rounded
-                                                    : Icons.child_care_rounded,
+                                            isMale ? Icons.face_rounded : isFemale ? Icons.face_3_rounded : Icons.child_care_rounded,
                                             color: Colors.white,
-                                            size: isSmall ? 30 : 34,
+                                            size: isSmall ? 32 : 36,
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(height: 12),
+                                  const SizedBox(height: 18),
                                   // Appointment info box
                                   Container(
                                     width: double.infinity,
                                     padding: EdgeInsets.symmetric(
-                                      horizontal: isSmall ? 10 : 12,
-                                      vertical: isSmall ? 9 : 10,
+                                      horizontal: isSmall ? 14 : 16,
+                                      vertical: isSmall ? 12 : 14,
                                     ),
                                     decoration: BoxDecoration(
                                       color: next.isOverdue
-                                          ? kError.withValues(alpha: 0.07)
-                                          : const Color(0xFFEAF2FB),
-                                      borderRadius: BorderRadius.circular(14),
+                                          ? kError.withValues(alpha: 0.05)
+                                          : next.hasAppointment 
+                                              ? const Color(0xFFF8FAFC) 
+                                              : const Color(0xFFF1F5F9),
+                                      borderRadius: BorderRadius.circular(16),
                                     ),
                                     child: Row(
                                       crossAxisAlignment: CrossAxisAlignment.center,
@@ -881,8 +936,8 @@ class _ChildInfoCard extends ConsumerWidget {
                                                 : l10n.dateNone,
                                             style: TextStyle(
                                               color: cardStatusColor,
-                                              fontSize: isSmall ? 12 : 13,
-                                              fontWeight: FontWeight.w700,
+                                              fontSize: isSmall ? 13 : 14,
+                                              fontWeight: FontWeight.w800,
                                               height: 1.25,
                                             ),
                                             maxLines: 2,
@@ -904,19 +959,20 @@ class _ChildInfoCard extends ConsumerWidget {
                                                       ? l10n.homeNextVaccine
                                                       : l10n.homeNoUpcomingApptShort,
                                                   style: TextStyle(
-                                                    color: kSecondaryText,
+                                                    color: const Color(0xFF64748B),
                                                     fontSize: isSmall ? 11 : 12,
+                                                    fontWeight: FontWeight.w600,
                                                     height: 1.2,
                                                   ),
                                                   textAlign: TextAlign.end,
                                                 ),
                                                 if (next.hasAppointment) ...[
-                                                  const SizedBox(height: 2),
+                                                  const SizedBox(height: 4),
                                                   Text(
                                                     next.vaccineName,
                                                     style: TextStyle(
-                                                      color: kPrimaryText,
-                                                      fontWeight: FontWeight.w700,
+                                                      color: const Color(0xFF1E3A5F),
+                                                      fontWeight: FontWeight.w800,
                                                       fontSize: isSmall ? 13 : 15,
                                                       height: 1.2,
                                                     ),
@@ -929,11 +985,18 @@ class _ChildInfoCard extends ConsumerWidget {
                                             ),
                                           ),
                                         ),
-                                        const SizedBox(width: 8),
-                                        Icon(
-                                          Icons.vaccines_outlined,
-                                          color: cardStatusColor,
-                                          size: 20,
+                                        const SizedBox(width: 12),
+                                        Container(
+                                          padding: const EdgeInsets.all(8),
+                                          decoration: BoxDecoration(
+                                            color: cardStatusColor.withValues(alpha: 0.1),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            Icons.vaccines_rounded,
+                                            color: cardStatusColor,
+                                            size: 22,
+                                          ),
                                         ),
                                       ],
                                     ),

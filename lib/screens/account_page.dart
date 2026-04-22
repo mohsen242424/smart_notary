@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/bilingual_fields.dart';
 
@@ -463,6 +464,50 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                       ],
                     ),
 
+                    const SizedBox(height: 20),
+
+                    // Section: App Info
+                    _SectionLabel(label: "معلومات التطبيق"),
+                    const SizedBox(height: 8),
+                    _SettingsCard(
+                      children: [
+                        _CairoSettingsTile(
+                          icon: Icons.gavel_rounded,
+                          title: "الشروط والأحكام",
+                        ),
+                        const _Divider(),
+                        _CairoSettingsTile(
+                          icon: Icons.privacy_tip_rounded,
+                          title: "سياسة الخصوصية",
+                        ),
+                        const _Divider(),
+                        _CairoSettingsTile(
+                          icon: Icons.info_rounded,
+                          title: "عن التطبيق",
+                          subtitle: "رقم الاصدار 1.0.0",
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // Section: Help & Support
+                    _SectionLabel(label: "المساعدة والدعم"),
+                    const SizedBox(height: 8),
+                    _SettingsCard(
+                      children: [
+                        _CairoSettingsTile(
+                          icon: Icons.help_center_rounded,
+                          title: "مركز المساعدة",
+                        ),
+                        const _Divider(),
+                        _CairoSettingsTile(
+                          icon: Icons.support_agent_rounded,
+                          title: "تواصل معنا",
+                        ),
+                      ],
+                    ),
+
                     const SizedBox(height: 28),
 
                     // Logout button
@@ -512,11 +557,14 @@ class _AccountHeader extends StatelessWidget {
 
     return Container(
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF2E86DE), Color(0xFF35C38F)],
+        gradient: kHeroGradient,
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(40),
+          bottomRight: Radius.circular(40),
         ),
+        boxShadow: [
+          BoxShadow(color: Color(0x14000000), blurRadius: 24, offset: Offset(0, 10)),
+        ],
       ),
       padding: EdgeInsets.fromLTRB(20, top + 20, 20, 28),
       child: Row(
@@ -528,13 +576,13 @@ class _AccountHeader extends StatelessWidget {
               children: [
                 Text(
                   l10n.accountPersonalTitle,
-                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                  style: const TextStyle(color: Color(0xFF4A6572), fontSize: 13, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   name,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: kDeepNavy,
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
                     height: 1.2,
@@ -565,17 +613,16 @@ class _AccountHeader extends StatelessWidget {
             height: 72,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.18),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.45),
-                width: 2,
-              ),
+              color: Colors.white.withValues(alpha: 0.6),
+              boxShadow: const [
+                BoxShadow(color: Color(0x14000000), blurRadius: 16, offset: Offset(0, 8)),
+              ],
             ),
             child: Center(
               child: Text(
                 name.isNotEmpty ? name[0] : l10n.letterDefaultAvatar,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: kDeepNavy,
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
                 ),
@@ -598,15 +645,15 @@ class _HeaderChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.18),
+        color: Colors.white.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: Colors.white70, size: 13),
+          Icon(icon, color: const Color(0xFF4A6572), size: 13),
           const SizedBox(width: 5),
-          Text(label, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+          Text(label, style: const TextStyle(color: kDeepNavy, fontSize: 12, fontWeight: FontWeight.w600)),
         ],
       ),
     );
@@ -644,7 +691,7 @@ class _SettingsCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(30),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0C000000),
@@ -655,6 +702,75 @@ class _SettingsCard extends StatelessWidget {
       ),
       child: Column(
         children: children,
+      ),
+    );
+  }
+}
+
+class _CairoSettingsTile extends StatelessWidget {
+  const _CairoSettingsTile({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(30),
+      onTap: () {},
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.chevron_left_rounded,
+              color: Color(0xFFB5BCC5),
+              size: 20,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    title,
+                    style: GoogleFonts.cairo(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: kPrimaryText,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle!,
+                      style: GoogleFonts.cairo(
+                        color: kSecondaryText,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: kPrimaryBlue.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Icon(icon, color: kPrimaryBlue, size: 20),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -709,7 +825,7 @@ class _LanguageToggleTile extends StatelessWidget {
       trailing: Switch.adaptive(
         value: isEnglish,
         onChanged: onChanged,
-        activeThumbColor: const Color(0xFF35C38F),
+        activeThumbColor: kPrimaryBlue,
       ),
     );
   }

@@ -24,52 +24,93 @@ class SignupAccountTypeScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: kPrimaryBackground,
-      appBar: AppBar(title: Text(l10n.accountTypeTitle)),
       body: SafeArea(
+        top: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: EdgeInsets.zero,
           children: [
-            Text(
-              l10n.accountTypeSubtitle,
-              style: Theme.of(context).textTheme.titleMedium,
-              textAlign: TextAlign.start,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              l10n.accountTypeFooterNote,
-              style: TextStyle(
-                color: kSecondaryText,
-                fontSize: 13,
-                height: 1.35,
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.fromLTRB(24, MediaQuery.of(context).padding.top + 24, 24, 36),
+              decoration: const BoxDecoration(
+                gradient: kHeroGradient,
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(40),
+                  bottomRight: Radius.circular(40),
+                ),
+                boxShadow: [
+                  BoxShadow(color: Color(0x14000000), blurRadius: 24, offset: Offset(0, 10)),
+                ],
               ),
-              textAlign: TextAlign.start,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  IconButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded, color: kDeepNavy, size: 22),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.accountTypeTitle,
+                    style: const TextStyle(
+                      color: kDeepNavy,
+                      fontSize: 30,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 20),
-            _AccountTypeCard(
-              title: l10n.accountTypeParentTitle,
-              description: l10n.accountTypeParentDesc,
-              emphasized: true,
-              onTap: () {
-                Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const SignupScreen()));
-              },
-            ),
-            const SizedBox(height: 14),
-            _AccountTypeCard(
-              title: l10n.accountTypeSchoolsTitle,
-              description: l10n.accountTypeSchoolsDesc,
-              emphasized: false,
-              comingSoonLabel: l10n.comingSoon,
-              onTap: () => _showComingSoon(context),
-            ),
-            const SizedBox(height: 14),
-            _AccountTypeCard(
-              title: l10n.accountTypeUniTitle,
-              description: l10n.accountTypeUniDesc,
-              emphasized: false,
-              comingSoonLabel: l10n.comingSoon,
-              onTap: () => _showComingSoon(context),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.accountTypeSubtitle,
+                    style: Theme.of(context).textTheme.titleMedium,
+                    textAlign: TextAlign.start,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.accountTypeFooterNote,
+                    style: const TextStyle(
+                      color: kSecondaryText,
+                      fontSize: 13,
+                      height: 1.35,
+                    ),
+                    textAlign: TextAlign.start,
+                  ),
+                  const SizedBox(height: 20),
+                  _AccountTypeCard(
+                    title: l10n.accountTypeParentTitle,
+                    description: l10n.accountTypeParentDesc,
+                    emphasized: true,
+                    onTap: () {
+                      Navigator.of(
+                        context,
+                      ).push(MaterialPageRoute(builder: (_) => const SignupScreen()));
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  _AccountTypeCard(
+                    title: l10n.accountTypeSchoolsTitle,
+                    description: l10n.accountTypeSchoolsDesc,
+                    emphasized: false,
+                    comingSoonLabel: l10n.comingSoon,
+                    onTap: () => _showComingSoon(context),
+                  ),
+                  const SizedBox(height: 14),
+                  _AccountTypeCard(
+                    title: l10n.accountTypeUniTitle,
+                    description: l10n.accountTypeUniDesc,
+                    emphasized: false,
+                    comingSoonLabel: l10n.comingSoon,
+                    onTap: () => _showComingSoon(context),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

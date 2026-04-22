@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -23,148 +24,192 @@ class TipsPage extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: kPrimaryBackground,
-      appBar: AppBar(
-        title: Text(l10n.tipsPageTitle),
-      ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        padding: EdgeInsets.zero,
+        physics: const BouncingScrollPhysics(),
         children: [
-          Text(
-            l10n.tipsHeroTitle,
-            style: Theme.of(context).textTheme.titleLarge,
-            textAlign: TextAlign.start,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            l10n.tipsHeroSubtitle,
-            style: TextStyle(color: kSecondaryText, fontSize: 13, height: 1.4),
-            textAlign: TextAlign.start,
-          ),
-          const SizedBox(height: 16),
-          _SectionCard(
-            icon: Icons.shield_outlined,
-            title: _k(context, 'tips_s1_title'),
-            subtitle: _k(context, 'tips_s1_subtitle'),
-            intro: _k(context, 'tips_s1_intro'),
-            bullets: [
-              _k(context, 'tips_s1_b1'),
-              _k(context, 'tips_s1_b2'),
-              _k(context, 'tips_s1_b3'),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _SectionCard(
-            icon: Icons.calendar_month_outlined,
-            title: _k(context, 'tips_s2_title'),
-            intro: _k(context, 'tips_s2_intro'),
-            extra: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          // 1. Premium Hero Header
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(24, 60, 24, 40),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFB3E5FC), Color(0xFFF8BBD0)],
+              ),
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(45),
+                bottomRight: Radius.circular(45),
+              ),
+              boxShadow: [
+                BoxShadow(color: Color(0x14000000), blurRadius: 24, offset: Offset(0, 10)),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _ScheduleBlock(
-                  title: _k(context, 'tips_sch1_title'),
-                  lines: _kl(context, 'tips_sch1_body'),
+                Text(
+                  l10n.tipsHeroTitle,
+                  style: const TextStyle(
+                    color: Color(0xFF1E3A5F),
+                    fontSize: 32,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.5,
+                  ),
                 ),
-                const SizedBox(height: 12),
-                _ScheduleBlock(
-                  title: _k(context, 'tips_sch2_title'),
-                  lines: _kl(context, 'tips_sch2_body'),
-                ),
-                const SizedBox(height: 12),
-                _ScheduleBlock(
-                  title: _k(context, 'tips_sch3_title'),
-                  lines: _kl(context, 'tips_sch3_body'),
-                ),
-                const SizedBox(height: 12),
-                _ScheduleBlock(
-                  title: _k(context, 'tips_sch4_title'),
-                  lines: _kl(context, 'tips_sch4_body'),
-                ),
-                const SizedBox(height: 12),
-                _ScheduleBlock(
-                  title: _k(context, 'tips_sch5_title'),
-                  lines: _kl(context, 'tips_sch5_body'),
-                ),
-                const SizedBox(height: 12),
-                _ScheduleBlock(
-                  title: _k(context, 'tips_sch6_title'),
-                  lines: _kl(context, 'tips_sch6_body'),
-                ),
-                const SizedBox(height: 12),
-                _ScheduleBlock(
-                  title: _k(context, 'tips_sch7_title'),
-                  lines: _kl(context, 'tips_sch7_body'),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.tipsHeroSubtitle,
+                  style: const TextStyle(
+                    color: Color(0xFF4A6572),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    height: 1.4,
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          _SectionCard(
-            icon: Icons.warning_amber_rounded,
-            title: _k(context, 'tips_s3_title'),
-            bullets: [
-              _k(context, 'tips_s3_b1'),
-              _k(context, 'tips_s3_b2'),
-              _k(context, 'tips_s3_b3'),
-            ],
+          
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 32, 20, 40),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _SectionCard(
+                  icon: Icons.shield_rounded,
+                  title: _k(context, 'tips_s1_title'),
+                  subtitle: _k(context, 'tips_s1_subtitle'),
+                  intro: _k(context, 'tips_s1_intro'),
+                  bullets: [
+                    _k(context, 'tips_s1_b1'),
+                    _k(context, 'tips_s1_b2'),
+                    _k(context, 'tips_s1_b3'),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _SectionCard(
+                  icon: Icons.calendar_month_rounded,
+                  title: _k(context, 'tips_s2_title'),
+                  intro: _k(context, 'tips_s2_intro'),
+                  extra: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _ScheduleBlock(
+                        title: _k(context, 'tips_sch1_title'),
+                        lines: _kl(context, 'tips_sch1_body'),
+                      ),
+                      const SizedBox(height: 16),
+                      _ScheduleBlock(
+                        title: _k(context, 'tips_sch2_title'),
+                        lines: _kl(context, 'tips_sch2_body'),
+                      ),
+                      const SizedBox(height: 16),
+                      _ScheduleBlock(
+                        title: _k(context, 'tips_sch3_title'),
+                        lines: _kl(context, 'tips_sch3_body'),
+                      ),
+                      const SizedBox(height: 16),
+                      _ScheduleBlock(
+                        title: _k(context, 'tips_sch4_title'),
+                        lines: _kl(context, 'tips_sch4_body'),
+                      ),
+                      const SizedBox(height: 16),
+                      _ScheduleBlock(
+                        title: _k(context, 'tips_sch5_title'),
+                        lines: _kl(context, 'tips_sch5_body'),
+                      ),
+                      const SizedBox(height: 16),
+                      _ScheduleBlock(
+                        title: _k(context, 'tips_sch6_title'),
+                        lines: _kl(context, 'tips_sch6_body'),
+                      ),
+                      const SizedBox(height: 16),
+                      _ScheduleBlock(
+                        title: _k(context, 'tips_sch7_title'),
+                        lines: _kl(context, 'tips_sch7_body'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _SectionCard(
+                  icon: Icons.warning_amber_rounded,
+                  title: _k(context, 'tips_s3_title'),
+                  bullets: [
+                    _k(context, 'tips_s3_b1'),
+                    _k(context, 'tips_s3_b2'),
+                    _k(context, 'tips_s3_b3'),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _SectionCard(
+                  icon: Icons.healing_rounded,
+                  title: _k(context, 'tips_s4_title'),
+                  intro: _k(context, 'tips_s4_intro'),
+                  bullets: [
+                    _k(context, 'tips_s4_b1'),
+                    _k(context, 'tips_s4_b2'),
+                    _k(context, 'tips_s4_b3'),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _SectionCard(
+                  icon: Icons.family_restroom_rounded,
+                  title: _k(context, 'tips_s5_title'),
+                  bullets: [
+                    _k(context, 'tips_s5_b1'),
+                    _k(context, 'tips_s5_b2'),
+                    _k(context, 'tips_s5_b3'),
+                  ],
+                ),
+                
+                const SizedBox(height: 48),
+                Text(
+                  l10n.faqTitle,
+                  style: const TextStyle(
+                    color: Color(0xFF1E3A5F),
+                    fontSize: 24,
+                    fontWeight: FontWeight.w900,
+                  ),
+                  textAlign: TextAlign.start,
+                ),
+                const SizedBox(height: 16),
+                _FaqTile(
+                  question: _k(context, 'tips_faq1_q'),
+                  answer: _k(context, 'tips_faq1_a'),
+                ),
+                _FaqTile(
+                  question: _k(context, 'tips_faq2_q'),
+                  answer: _k(context, 'tips_faq2_a'),
+                ),
+                _FaqTile(
+                  question: _k(context, 'tips_faq3_q'),
+                  answer: _k(context, 'tips_faq3_a'),
+                ),
+                _FaqTile(
+                  question: _k(context, 'tips_faq4_q'),
+                  answer: _k(context, 'tips_faq4_a'),
+                ),
+                _FaqTile(
+                  question: _k(context, 'tips_faq5_q'),
+                  answer: _k(context, 'tips_faq5_a'),
+                ),
+                _FaqTile(
+                  question: _k(context, 'tips_faq6_q'),
+                  answer: _k(context, 'tips_faq6_a'),
+                ),
+                _FaqTile(
+                  question: _k(context, 'tips_faq7_q'),
+                  answer: _k(context, 'tips_faq7_a'),
+                ),
+                
+                const SizedBox(height: 40),
+                const _ContactStrip(),
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
-          _SectionCard(
-            icon: Icons.healing_outlined,
-            title: _k(context, 'tips_s4_title'),
-            intro: _k(context, 'tips_s4_intro'),
-            bullets: [
-              _k(context, 'tips_s4_b1'),
-              _k(context, 'tips_s4_b2'),
-              _k(context, 'tips_s4_b3'),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _SectionCard(
-            icon: Icons.family_restroom_outlined,
-            title: _k(context, 'tips_s5_title'),
-            bullets: [
-              _k(context, 'tips_s5_b1'),
-              _k(context, 'tips_s5_b2'),
-              _k(context, 'tips_s5_b3'),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Text(
-            l10n.faqTitle,
-            style: Theme.of(context).textTheme.titleMedium,
-            textAlign: TextAlign.start,
-          ),
-          const SizedBox(height: 10),
-          _FaqTile(
-            question: _k(context, 'tips_faq1_q'),
-            answer: _k(context, 'tips_faq1_a'),
-          ),
-          _FaqTile(
-            question: _k(context, 'tips_faq2_q'),
-            answer: _k(context, 'tips_faq2_a'),
-          ),
-          _FaqTile(
-            question: _k(context, 'tips_faq3_q'),
-            answer: _k(context, 'tips_faq3_a'),
-          ),
-          _FaqTile(
-            question: _k(context, 'tips_faq4_q'),
-            answer: _k(context, 'tips_faq4_a'),
-          ),
-          _FaqTile(
-            question: _k(context, 'tips_faq5_q'),
-            answer: _k(context, 'tips_faq5_a'),
-          ),
-          _FaqTile(
-            question: _k(context, 'tips_faq6_q'),
-            answer: _k(context, 'tips_faq6_a'),
-          ),
-          _FaqTile(
-            question: _k(context, 'tips_faq7_q'),
-            answer: _k(context, 'tips_faq7_a'),
-          ),
-          const SizedBox(height: 16),
-          const _ContactStrip(),
         ],
       ),
     );
@@ -182,71 +227,75 @@ class _ContactStrip extends StatelessWidget {
     final telUri = SupportContactPrefs.telUri(_hotline);
     final waUri = SupportContactPrefs.whatsappUri(_hotline);
 
-    return AppCardBox(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+    return Container(
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(36),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0C000000), blurRadius: 24, offset: Offset(0, 10)),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.support_agent_outlined, color: kPrimaryBlue, size: 22),
-              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFEAF2FB),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.support_agent_rounded, color: Color(0xFF2E86DE), size: 30),
+              ),
+              const SizedBox(width: 14),
               Expanded(
                 child: Text(
                   l10n.helpSupportTitle,
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: const TextStyle(color: Color(0xFF1E3A5F), fontSize: 22, fontWeight: FontWeight.w900),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 14),
           Text(
             l10n.helpSupportIntro,
-            style: TextStyle(color: kSecondaryText, fontSize: 13, height: 1.4),
+            style: const TextStyle(color: Color(0xFF64748B), fontSize: 15, height: 1.5, fontWeight: FontWeight.w600),
             textAlign: TextAlign.start,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 28),
+          AppGradientButton(
+            label: _hotline,
+            icon: Icons.call_rounded,
+            onPressed: () => _open(context, telUri),
+          ),
+          const SizedBox(height: 24),
           Wrap(
-            spacing: 10,
-            runSpacing: 10,
+            spacing: 12,
+            runSpacing: 12,
             alignment: WrapAlignment.center,
             children: [
               _SocialChip(
-                icon: Icons.phone_in_talk_outlined,
-                label: l10n.labelHotline,
-                onTap: () => _open(context, telUri),
-              ),
-              _SocialChip(
-                icon: Icons.chat_outlined,
+                icon: Icons.chat_rounded,
                 label: l10n.labelWhatsapp,
+                color: const Color(0xFF25D366),
                 onTap: () => _open(context, waUri),
               ),
               _SocialChip(
-                icon: Icons.camera_alt_outlined,
+                icon: Icons.camera_alt_rounded,
                 label: l10n.labelInstagram,
+                color: const Color(0xFFE1306C),
                 onTap: () => _open(context, Uri.parse(kTipsInstagramUrl)),
               ),
               _SocialChip(
-                icon: Icons.facebook_outlined,
+                icon: Icons.facebook_rounded,
                 label: l10n.labelFacebook,
+                color: const Color(0xFF1877F2),
                 onTap: () => _open(context, Uri.parse(kTipsFacebookUrl)),
               ),
             ],
-          ),
-          const SizedBox(height: 10),
-          Center(
-            child: TextButton.icon(
-              onPressed: () => _open(context, telUri),
-              icon: const Icon(Icons.call_outlined, size: 18, color: kPrimaryBlue),
-              label: Text(
-                _hotline,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: kPrimaryBlue,
-                  fontSize: 15,
-                ),
-              ),
-            ),
           ),
         ],
       ),
@@ -277,33 +326,35 @@ class _SocialChip extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    required this.color,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: kPrimaryBlue.withValues(alpha: 0.1),
-      borderRadius: BorderRadius.circular(14),
+      color: color.withValues(alpha: 0.1),
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 20, color: kPrimaryBlue),
-              const SizedBox(width: 6),
+              Icon(icon, size: 22, color: color),
+              const SizedBox(width: 8),
               Text(
                 label,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                  color: kPrimaryText,
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                  color: color,
                 ),
               ),
             ],
@@ -333,94 +384,105 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppCardBox(
-      padding: const EdgeInsets.all(16),
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(36),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0A000000), blurRadius: 20, offset: Offset(0, 10)),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, color: kPrimaryBlue, size: 24),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleMedium,
-                      textAlign: TextAlign.start,
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle!,
-                        style: TextStyle(
-                          color: kSecondaryText,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        textAlign: TextAlign.start,
-                      ),
+          // Elegant Header inside card
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: const BoxDecoration(
+              color: Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(color: Color(0x0A000000), blurRadius: 10, offset: Offset(0, 4)),
                     ],
-                  ],
+                  ),
+                  child: Icon(icon, color: const Color(0xFF7AAAD0), size: 30),
                 ),
-              ),
-            ],
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(color: Color(0xFF1E3A5F), fontSize: 20, fontWeight: FontWeight.w900),
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          subtitle!,
+                          style: const TextStyle(color: Color(0xFF64748B), fontSize: 14, fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-          if (intro != null) ...[
-            const SizedBox(height: 12),
-            Text(
-              intro!,
-              style: const TextStyle(
-                color: kSecondaryText,
-                fontSize: 14,
-                height: 1.55,
-              ),
-              textAlign: TextAlign.start,
-            ),
-          ],
-          if (bullets.isNotEmpty) ...[
-            SizedBox(height: intro != null ? 10 : 12),
-            ...bullets.map(
-              (b) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Container(
-                        width: 5,
-                        height: 5,
-                        decoration: const BoxDecoration(
-                          color: kPrimaryBlue,
-                          shape: BoxShape.circle,
+          // White Body content
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (intro != null) ...[
+                  Text(
+                    intro!,
+                    style: const TextStyle(color: Color(0xFF475569), fontSize: 15, height: 1.6, fontWeight: FontWeight.w600),
+                  ),
+                  SizedBox(height: bullets.isNotEmpty ? 20 : 0),
+                ],
+                if (bullets.isNotEmpty)
+                  ...bullets.map((b) => Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          margin: const EdgeInsets.only(top: 8),
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFF8BBD0),
+                            shape: BoxShape.circle,
+                          ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        b,
-                        style: const TextStyle(
-                          color: kSecondaryText,
-                          fontSize: 14,
-                          height: 1.5,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            b,
+                            style: const TextStyle(color: Color(0xFF475569), fontSize: 15, height: 1.6, fontWeight: FontWeight.w600),
+                          ),
                         ),
-                        textAlign: TextAlign.start,
-                      ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
+                  )),
+                if (extra != null) ...[
+                  const SizedBox(height: 8),
+                  extra!,
+                ],
+              ],
             ),
-          ],
-          if (extra != null) ...[
-            const SizedBox(height: 12),
-            extra!,
-          ],
+          ),
         ],
       ),
     );
@@ -436,40 +498,34 @@ class _ScheduleBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: kPrimaryBackground,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE7ECF3)),
+        color: const Color(0xFFF1F5F9), // Very light soft blue-grey
+        borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 14,
-              color: kPrimaryText,
-            ),
-            textAlign: TextAlign.start,
-          ),
-          const SizedBox(height: 8),
-          ...lines.map(
-            (l) => Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text(
-                l,
-                style: const TextStyle(
-                  color: kSecondaryText,
-                  fontSize: 13,
-                  height: 1.45,
+          Row(
+            children: [
+              const Icon(Icons.check_circle_rounded, color: Color(0xFF7AAAD0), size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(color: Color(0xFF1E3A5F), fontWeight: FontWeight.w800, fontSize: 16),
                 ),
-                textAlign: TextAlign.start,
               ),
-            ),
+            ],
           ),
+          const SizedBox(height: 12),
+          ...lines.map((l) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  l,
+                  style: const TextStyle(color: Color(0xFF64748B), fontSize: 14, height: 1.5, fontWeight: FontWeight.w600),
+                ),
+              )),
         ],
       ),
     );
@@ -491,66 +547,76 @@ class _FaqTileState extends State<_FaqTile> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: AppCardBox(
-        padding: EdgeInsets.zero,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            InkWell(
-              onTap: () => setState(() => _open = !_open),
-              borderRadius: BorderRadius.circular(22),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                child: Row(
-                  children: [
-                    AnimatedRotation(
-                      turns: _open ? 0.25 : 0,
-                      duration: const Duration(milliseconds: 200),
-                      child: const Icon(
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: const [
+          BoxShadow(color: Color(0x08000000), blurRadius: 16, offset: Offset(0, 6)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: () => setState(() => _open = !_open),
+            borderRadius: BorderRadius.circular(28),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: _open ? const Color(0xFFB3E5FC).withValues(alpha: 0.3) : const Color(0xFFF1F5F9),
+                      shape: BoxShape.circle,
+                    ),
+                    child: AnimatedRotation(
+                      turns: _open ? 0.5 : 0, // rotate arrow perfectly
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.fastOutSlowIn,
+                      child: Icon(
                         Icons.keyboard_arrow_down_rounded,
-                        color: kPrimaryBlue,
-                        size: 28,
+                        color: _open ? const Color(0xFF1E3A5F) : const Color(0xFF64748B),
+                        size: 24,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        widget.question,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                          height: 1.35,
-                          color: kPrimaryText,
-                        ),
-                        textAlign: TextAlign.start,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            AnimatedCrossFade(
-              firstChild: const SizedBox(width: double.infinity),
-              secondChild: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-                child: Text(
-                  widget.answer,
-                  style: const TextStyle(
-                    color: kSecondaryText,
-                    fontSize: 14,
-                    height: 1.55,
                   ),
-                  textAlign: TextAlign.start,
-                ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(
+                      widget.question,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        color: _open ? const Color(0xFF1E3A5F) : const Color(0xFF334155),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              crossFadeState:
-                  _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
-              duration: const Duration(milliseconds: 200),
             ),
-          ],
-        ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.fastOutSlowIn,
+            child: _open
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(64, 0, 24, 24),
+                    child: Text(
+                      widget.answer,
+                      style: const TextStyle(
+                        color: Color(0xFF64748B),
+                        fontSize: 14,
+                        height: 1.6,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
       ),
     );
   }
